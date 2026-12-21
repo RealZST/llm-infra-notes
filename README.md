@@ -5,7 +5,7 @@ Experiments, data and figures behind the notes on [realzst.github.io/notes](http
 | Note | Folder |
 |---|---|
 | The Roofline Model, Starting from Measured Data ([English](https://realzst.github.io/notes/roofline/) · [中文](https://realzst.github.io/notes/roofline/zh/)) | [roofline/](roofline/) |
-| The Logic Chain of LLM Infra, chapters 0 to 8 ([English](https://realzst.github.io/notes/logic-chain/) · [中文](https://realzst.github.io/notes/logic-chain/zh/)) | [logic-chain/](logic-chain/): the full text, one folder per chapter ([中文](logic-chain/README.zh.md)) |
+| The Logic Chain of LLM Infra, chapters 0 to 8 ([English](https://realzst.github.io/notes/logic-chain/) · [中文](https://realzst.github.io/notes/logic-chain/zh/)) | [logic-chain/](logic-chain/) ([中文](logic-chain/README.zh.md)) |
 | Agent Risks and Guards: A Survey of Single Agents and Agent Teams ([English](https://realzst.github.io/notes/agent-risks/) · [中文](https://realzst.github.io/notes/agent-risks/zh/)) | [agent-risks/](agent-risks/) |
 
 ## Layout
@@ -19,7 +19,7 @@ Experiments, data and figures behind the notes on [realzst.github.io/notes](http
   README.md    what each file is and how to reproduce it
 ```
 
-The logic chain and the agent survey quote published sources instead of measurements. Their folders show the result: `agent-risks/` holds the slides, and `logic-chain/` holds the note itself: an overview and one folder per chapter, each with the full text in English (`README.md`) and Chinese (`README.zh.md`) and the figures.
+The logic chain and the agent survey quote published sources instead of measurements. Their folders show the result: `agent-risks/` holds the slides, and `logic-chain/` holds the figure of the whole bottleneck path with links to the nine chapters on the site.
 
 Measurements were taken on shared cluster GPUs and one local workstation. Host names, GPU UUIDs, job identifiers, paths and absolute timestamps were removed; GPU model, memory, SM count, L2 size and power limit are kept.
 
