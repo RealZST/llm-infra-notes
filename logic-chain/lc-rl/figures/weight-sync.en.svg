@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 309" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Gather and broadcast through training-side rank 0 compared with cross writes between the shards of both sides</title>
   <desc id="desc">With gather and broadcast, all parameters pass through the one NIC of training-side rank 0; with writes that follow the transfer schedule, the NICs of all training GPUs transfer at the same time.</desc>
   <style>

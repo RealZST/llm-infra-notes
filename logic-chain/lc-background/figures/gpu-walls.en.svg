@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 470" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">H100 SXM components and the three walls</title>
   <desc id="desc">The LSU and TMA paths merge through L2 into the HBM interface; NVLink connects to other GPUs; PCIe leads to the host and to the NIC. Data between the SMs and HBM passes through L2 into the same 3.35 TB/s interface. Specifications are those of H100 SXM; the NIC is counted as one 400 Gb/s NIC per GPU.</desc>
   <style>

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 244" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">The 16384 GPUs of the Llama 3 8K pre-training stage, grouped from the inside out by TP, PP and DP</title>
   <desc id="desc">The 8 GPUs of a node run TP, 16 PP stages form one replica, and 128 replicas run DP; only TP communication stays on NVLink.</desc>
   <style>

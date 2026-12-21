@@ -10,7 +10,7 @@ This chapter collects the hardware, the model and the terms used in the main-lin
 
 Computation and data movement run on different circuits, each with its own limit: the compute units set the compute wall, HBM capacity sets the memory wall, and the HBM interface, NVLink, PCIe and the NIC set the bandwidth wall.
 
-<img src="figures/gpu-walls.en.svg" alt="The LSU and TMA paths merge through L2 into the HBM interface; NVLink connects to other GPUs; PCIe leads to the host and to the NIC." width="440">
+<p align="center"><img src="figures/gpu-walls.en.svg" alt="The LSU and TMA paths merge through L2 into the HBM interface; NVLink connects to other GPUs; PCIe leads to the host and to the NIC." width="440"></p>
 
 > Data between the SMs and HBM passes through L2 into the same 3.35 TB/s interface<sup>[<a href="#ref-1">1</a>, <a href="#ref-2">2</a>]</sup>. Specifications are those of H100 SXM; the network assumes one 400 Gb/s NIC per GPU.
 
@@ -54,7 +54,7 @@ NVIDIA's specification sheet gives the Tensor Core figures with structured spars
 
 Data movement time equals bytes ÷ actual bandwidth, and the bandwidth drops by about an order of magnitude at each level: HBM is about 7 times NVLink, NVLink is 9 times the inter-node network, and HBM is about 67 times the network. On-chip shared memory is about 10 times HBM (about 19 TB/s on A100)<sup>[<a href="#ref-14">14</a>]</sup>; operator fusion and FlashAttention keep intermediate results at this level. In an H100 node, NVLink connects 8 GPUs; the Blackwell-generation NVL72 connects 72 GPUs in one NVLink domain<sup>[<a href="#ref-10">10</a>]</sup>.
 
-<img src="figures/node-links.en.svg" alt="GPUs in a node are connected by NVLink; each GPU's PCIe link leads to the host and to a NIC" width="440">
+<p align="center"><img src="figures/node-links.en.svg" alt="GPUs in a node are connected by NVLink; each GPU's PCIe link leads to the host and to a NIC" width="440"></p>
 
 > Within a node, GPUs exchange data over NVLink; data exchanged with host memory or with other nodes goes through the GPU's PCIe link.
 
@@ -71,7 +71,7 @@ The HBM figure counts reads and writes together; the NVLink and PCIe figures are
 
 A kernel performs $`W`$ FLOP and, counting each value as read or written once, reads and writes $`Q`$ bytes of memory; its arithmetic intensity is $`I = W/Q`$. The lower bound on its time is the larger of $`W/F`$ and $`Q/B`$ ($`F`$: peak compute, $`B`$: memory bandwidth). When $`I`$ is below $`F/B`$, the latter is larger and the kernel is called memory-bound (bandwidth wall); above it, compute-bound (compute wall). The ridge point $`F/B`$ of H100 (BF16) is 989 TFLOP/s ÷ 3.35 TB/s ≈ 295 FLOP/byte. The derivation and measurements are in <a href="https://realzst.github.io/notes/roofline/">The Roofline Model</a>. The bandwidth wall and the compute wall of this book correspond to memory-bound and compute-bound in the roofline model; the bandwidth wall also covers the links between GPUs and between nodes.
 
-<img src="figures/roofline.en.svg" alt="Ordered by arithmetic intensity, RMSNorm lies left of the ridge point and the linear layer (n = 4096) right of it" width="440">
+<p align="center"><img src="figures/roofline.en.svg" alt="Ordered by arithmetic intensity, RMSNorm lies left of the ridge point and the linear layer (n = 4096) right of it" width="440"></p>
 
 > RMSNorm, left of the ridge point, is memory-bound, which corresponds to the bandwidth wall; the linear layer with n = 4096, on the right, is compute-bound, which corresponds to the compute wall.
 
@@ -131,7 +131,7 @@ A tokenizer (BPE or similar) splits text into tokens<sup>[<a href="#ref-24">24</
 - The output projection costs $`2dV`$ FLOP per token in the forward pass. The logits hold (number of tokens) × $`V`$ values: about 4.2 GB in FP32 for one 8192-token sequence of Llama 3 8B.
 - When Llama 3 changed the vocabulary from 32K to 128K, the average number of characters per token on English samples rose from 3.17 to 3.94<sup>[<a href="#ref-25">25</a>, <a href="#ref-27">27</a>]</sup>, so the same text takes about 20% fewer tokens, while the parameters and computation of the output projection grow with $`V`$.
 
-<img src="figures/transformer-block.en.svg" alt="A token passes through the embedding, L layers and the output projection to give logits; each layer has an attention and an FFN sublayer" width="440">
+<p align="center"><img src="figures/transformer-block.en.svg" alt="A token passes through the embedding, L layers and the output projection to give logits; each layer has an attention and an FFN sublayer" width="440"></p>
 
 > Each of the two sublayers has one normalization before it and one residual connection. With standard MHA and an FFN inner width of 4d, the parameters are in the 4d² of attention and the 8d² of the FFN. The matmuls in green are limited by compute; the element-wise operations and the lookup in blue are limited by memory bandwidth.
 
@@ -209,7 +209,7 @@ Llama 2 7B reads 13.5 GB of weights per step, so each step takes at least about 
 - TTFT is the time from the arrival of a request to the output of its first token, including queuing and prefill.
 - A latency requirement is called an SLO. DistServe defines goodput as the maximum request rate per GPU at which the fraction of requests that meet the SLO reaches the target<sup>[<a href="#ref-41">41</a>]</sup>.
 
-<img src="figures/phases.en.svg" alt="A request queues, prefill processes the whole input at once, and decode generates tokens one by one; TTFT includes queuing and prefill" width="440">
+<p align="center"><img src="figures/phases.en.svg" alt="A request queues, prefill processes the whole input at once, and decode generates tokens one by one; TTFT includes queuing and prefill" width="440"></p>
 
 > Prefill processes the whole input at once and is limited by compute (green). Each decode step generates only 1 token but reads the weights and the KV cache once, so it is limited by memory bandwidth (blue).
 

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 304" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Waiting between GPU and environments under per-turn synchronization and per-trajectory asynchronous scheduling</title>
   <desc id="desc">With per-turn synchronization, the GPU waits for all environments to return; with per-trajectory scheduling, the GPU can generate tokens for B and other trajectories while A waits.</desc>
   <style>

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 251" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">The attention pool keeps the KV cache of each request; the expert pool gathers tokens from different instances</title>
   <desc id="desc">Tokens from two instances go to the expert pool. The orange KV cache stays in the attention pool and still limits the number of concurrent requests.</desc>
   <style>

@@ -23,7 +23,7 @@ The backward pass uses intermediate results of the forward pass (activations), a
 - **Selective recomputation**: When the remaining activations fit, only the part of attention that corresponds to $`5as^2b`$ is recomputed<sup>[<a href="#ref-2">2</a>]</sup>. With the GPT-3 175B configuration, activations shrink by 70%<sup>[<a href="#ref-2">2</a>]</sup>; in this example the remaining activations are about 210 GB and still do not fit. *Cost: 2.7% more compute<sup>[<a href="#ref-2">2</a>]</sup>.*
 - **Gradient accumulation**: The batch of a step is split into $`m`$ micro-batches that run the forward and backward passes one after another, and gradients are summed locally; peak activation memory drops to about $`1/m`$. When the sum is weighted by token count, the result equals that of computing the whole batch at once. Bottleneck moves to **🟩 Compute wall**: When micro-batches are too small, matmuls have too little parallelism and the GPU's compute utilization drops
 
-<img src="figures/checkpointing.en.svg" alt="Per-layer recomputation shortens how long intermediate results are kept; layer inputs are still kept until the backward pass" width="440">
+<p align="center"><img src="figures/checkpointing.en.svg" alt="Per-layer recomputation shortens how long intermediate results are kept; layer inputs are still kept until the backward pass" width="440"></p>
 
 > With per-layer recomputation, layer inputs are kept for as long as before; what becomes shorter is the span for which intermediate results are kept.
 
@@ -70,7 +70,7 @@ Attention computes $`S = QK^\top`$, $`P = \text{softmax}(S)`$ and $`O = PV`$ in 
 - **Online softmax**: A single pass updates both the maximum and the sum of exponentials of the elements read so far; when the maximum grows, the sum accumulated so far is rescaled to the new maximum<sup>[<a href="#ref-15">15</a>]</sup>. The statistics of two segments can be merged in the same way, so softmax can be computed block by block. *Cost: about two extra operations per element.*
 - **FlashAttention**: $`Q`$, $`K`$ and $`V`$ are read into shared memory in blocks. Each block of $`S`$ goes through softmax and the multiplication by $`V`$ on chip, is accumulated into $`O`$, and is then discarded<sup>[<a href="#ref-16">16</a>]</sup>. In the paper's example, memory reads and writes drop from 40.3 GB to 4.4 GB<sup>[<a href="#ref-16">16</a>]</sup>. *Cost: the backward pass recomputes the score matrix from per-row statistics, about 13% more compute.*
 
-<img src="figures/flash-io.en.svg" alt="Read and write paths across the boundary between on-chip memory and HBM in the standard implementation and in FlashAttention" width="440">
+<p align="center"><img src="figures/flash-io.en.svg" alt="Read and write paths across the boundary between on-chip memory and HBM in the standard implementation and in FlashAttention" width="440"></p>
 
 > Along the blue arrows, after tiling S and P no longer cross the dashed line; O is still read back and updated.
 
@@ -92,7 +92,7 @@ On A100 the BF16 matmul peak is 312 TFLOP/s, while FP32 non-matmul operations re
 
 - **FlashAttention-2**: The output is rescaled once, after the loop ends. The outer loop runs over row blocks of $`Q`$, and different row blocks go to different thread blocks. $`Q`$ is split by rows across warps, so in the forward pass the warps exchange no partial results<sup>[<a href="#ref-17">17</a>]</sup>. About 2 times as fast as FlashAttention, reaching 50% to 73% of peak on A100<sup>[<a href="#ref-17">17</a>]</sup>.
 
-<img src="figures/warp-rows.en.svg" alt="FlashAttention leaves SMs idle and its warps compute one row together; in FlashAttention-2 all SMs compute and each warp computes different Q rows" width="440">
+<p align="center"><img src="figures/warp-rows.en.svg" alt="FlashAttention leaves SMs idle and its warps compute one row together; in FlashAttention-2 all SMs compute and each warp computes different Q rows" width="440"></p>
 
 > With long sequences and small batches, splitting only by batch and head gives fewer thread blocks than SMs, and the dashed SMs are idle; splitting by Q row blocks as well gives every SM work. Inside an SM, giving each warp its own rows of Q removes the path that merged through shared memory.
 
@@ -107,7 +107,7 @@ H100 has 989 TFLOP/s of FP16 matmul but only 3.9 TFLOP/s of special functions su
 - **Warp specialization, pingpong scheduling**: A producer warpgroup loads the next blocks of $`K`$ and $`V`$ with TMA, while consumers compute the current block with WGMMA. The two consumers are staggered: one does softmax while the other does matmuls<sup>[<a href="#ref-19">19</a>]</sup>. Together with pipelining softmax and matmuls inside each warpgroup, the FP16 forward pass is 1.5 to 2.0 times as fast as FlashAttention-2, up to 740 TFLOP/s, at 75% utilization<sup>[<a href="#ref-19">19</a>]</sup>.
 - **FP8**: FP8 Tensor Cores have 2 times the throughput of FP16, and the FP8 forward pass approaches 1.2 PFLOP/s<sup>[<a href="#ref-19">19</a>]</sup>. With block quantization, and with $`Q`$ and $`K`$ multiplied by the same random orthogonal matrix to spread out outliers, the error in a test with outliers is about 1/2.6 that of per-tensor quantization<sup>[<a href="#ref-19">19</a>]</sup>. *Cost: numerical error.*
 
-<img src="figures/fa3-pipeline.en.svg" alt="In FlashAttention-2, loads, matmuls and exponentials run one after another; in FlashAttention-3 the three run at the same time" width="440">
+<p align="center"><img src="figures/fa3-pipeline.en.svg" alt="In FlashAttention-2, loads, matmuls and exponentials run one after another; in FlashAttention-3 the three run at the same time" width="440"></p>
 
 > In FlashAttention-2 the Tensor Cores work only during matmuls. In FlashAttention-3 a producer loads data with TMA while two staggered consumers alternate matmuls and exponentials (exp), so the Tensor Cores are always busy.
 

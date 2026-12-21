@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 282" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">FlashAttention-2 中读数据、矩阵乘和指数运算依次执行，FlashAttention-3 中三者同时进行</title>
   <desc id="desc">上半部分 Tensor Core 只在矩阵乘时工作；下半部分生产者用 TMA 读数据，两个消费者错开做矩阵乘和指数运算，Tensor Core 一直在工作。</desc>
   <style>

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 470" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">H100 SXM 的部件与三堵墙</title>
   <desc id="desc">LSU 与 TMA 的路径经 L2 汇入 HBM 接口，NVLink 连接其他 GPU，PCIe 分别通向主机和网卡。SM 与 HBM 之间的数据经 L2 汇入同一个 3.35 TB/s 接口，图中规格取自 H100 SXM，网卡按每个 GPU 一块 400 Gb/s 计算。</desc>
   <style>

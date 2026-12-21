@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 225" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">A leaves at the end of the current step; C joins in the next step and is batched with B</title>
   <desc id="desc">After request A finishes, the queued request C joins in the next step and shares one weight read with B, without waiting for B to finish generating.</desc>
   <style>

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 304" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">按轮同步和按轨迹异步调度时 GPU 与环境之间的等待</title>
   <desc id="desc">按轮同步时 GPU 要等所有环境返回，按轨迹调度时，GPU 可以在 A 等待期间为 B 等其他轨迹生成 token。</desc>
   <style>

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 317" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Per-layer recomputation shortens how long intermediate results are kept; layer inputs are still kept until the backward pass</title>
   <desc id="desc">With per-layer recomputation, layer inputs are kept for as long as before; what becomes shorter is the span for which intermediate results are kept.</desc>
   <style>

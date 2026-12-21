@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 282" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">The block tables of sequences A and B point to the same prefix block; their last blocks are scattered in GPU memory</title>
   <desc id="desc">The block tables of PagedAttention let two sequences share one physical prefix block; unused space inside blocks appears only in the last block of each sequence.</desc>
   <style>

@@ -28,7 +28,7 @@ Prefill processes the whole input at once and is limited by compute; decode is l
 - **P/D ratio**: GPUs are allocated by the input and output lengths and the processing rates of the two groups, which reduces the time one group queues while the other is idle. Mooncake tests two long-input datasets on 4 nodes: with 2 prefill and 2 decode instances, the load of the two groups is unbalanced, and TTFT is worse than with 3 prefill and 1 decode instance and with 4 vLLM instances<sup>[<a href="#ref-11">11</a>]</sup>.
 - **Early rejection under overload**: In a disaggregated deployment, a request that the decode group rejects has already used prefill compute. Mooncake decides whether to accept a request before its prefill, predicting the load of the decode group at the time the prefill completes<sup>[<a href="#ref-11">11</a>]</sup>. With 8 prefill and 8 decode instances replaying 23,000 requests at 2x speed, the baseline policy rejects 4,183 requests, and early rejection based on prediction rejects 3,589<sup>[<a href="#ref-11">11</a>]</sup>.
 
-<img src="figures/prefill-schedule.en.svg" alt="Effect of an unchunked prefill, chunked scheduling and P/D disaggregation on in-flight requests" width="440">
+<p align="center"><img src="figures/prefill-schedule.en.svg" alt="Effect of an unchunked prefill, chunked scheduling and P/D disaggregation on in-flight requests" width="440"></p>
 
 > Chunking lets in-flight requests decode in every step. P/D disaggregation keeps prefill from interrupting the decode group, at the cost of transferring the KV cache of each request across groups once.
 
@@ -45,7 +45,7 @@ When the whole KV cache is sent after prefill completes, the entire transfer tim
 
 After prefill ends, the transfer of the last layer still comes before the second token. Whether the other layers can be overlapped with prefill depends on whether the link bandwidth exceeds the rate $`B^*`$ at which prefill produces KV cache (see <a href="#kv-fetch">step 6</a>): about 38 GB/s for Llama 2 7B, which leaves little margin on a 50 GB/s inter-node link; about 2.3 GB/s for Llama 3 70B, a margin of more than 20 times.
 
-<img src="figures/kv-transfer.en.svg" alt="Serialized transfer starts after prefill; layer-wise transfer overlaps the KV cache transfer of layer i with the computation of the next layer, and the last layer still has to wait." width="440">
+<p align="center"><img src="figures/kv-transfer.en.svg" alt="Serialized transfer starts after prefill; layer-wise transfer overlaps the KV cache transfer of layer i with the computation of the next layer, and the last layer still has to wait." width="440"></p>
 
 > Transfers to the right of the dashed line delay the second token.
 
@@ -70,7 +70,7 @@ Load-based dispatch (round robin, shortest queue) ignores where caches are, so a
 - **Routing by approximate radix tree**: From the requests that pass through it, the SGLang v0.4 router infers an approximate radix tree for each instance and sends each request to an instance with a high hit rate, while also balancing load<sup>[<a href="#ref-10">10</a>]</sup>. In the same test, the hit rate rises to 75% and throughput is about 1.9 times as high<sup>[<a href="#ref-10">10</a>]</sup>. *Cost: longer queues at the instances that hold popular prefixes.*
 - **Routing by estimated TTFT**: For each instance, Mooncake estimates the TTFT of the request: the queueing time, plus the prefill time of the part that misses and the time to fetch KV cache from other nodes. It picks the instance with the smallest estimate, and rejects the request when all estimates exceed the SLO<sup>[<a href="#ref-11">11</a>]</sup>.
 
-<img src="figures/cache-routing.en.svg" alt="Load-based dispatch sends the request to an instance without the cache, which prefills again; cache-aware routing sends it to the instance that holds the prefix" width="440">
+<p align="center"><img src="figures/cache-routing.en.svg" alt="Load-based dispatch sends the request to an instance without the cache, which prefills again; cache-aware routing sends it to the instance that holds the prefix" width="440"></p>
 
 > The KV cache of prefix P is on instance A. Sent to instance B by load, P is prefilled again (green). Sent to instance A, only the part that misses is computed, at the cost of instance A keeping the KV cache of P (amber).
 
@@ -85,7 +85,7 @@ The KV cache to be reused is far larger than the spare GPU memory. In an example
 - **Tiered storage**: KV cache evicted from GPU memory is written to CPU memory and then to SSD, and fetched back on a hit<sup>[<a href="#ref-13">13</a>]</sup>. On multi-turn conversations, CachedAttention reduces TTFT by up to 87% and raises prefill throughput by up to 7.8 times<sup>[<a href="#ref-13">13</a>]</sup>; LMCache provides this layer for vLLM and SGLang<sup>[<a href="#ref-14">14</a>]</sup>. *Cost: fetches go over PCIe, and SSD is slower.*
 - **KV cache pool**: Mooncake combines the CPU memory and SSDs of all nodes into one pool, transfers over RDMA, and deduplicates identical prefixes by block hash. Any prefill instance can use the pool, so routing need not send a request to the instance that holds its cache<sup>[<a href="#ref-12">12</a>]</sup>. Compared with local caches only, the hit rate is up to 136% higher<sup>[<a href="#ref-12">12</a>]</sup>. *Cost: fetches go over the inter-node network.*
 
-<img src="figures/kv-tiers.en.svg" alt="KV cache is evicted from GPU memory to CPU memory and SSD, and fetched back over PCIe or the inter-node network on a hit" width="440">
+<p align="center"><img src="figures/kv-tiers.en.svg" alt="KV cache is evicted from GPU memory to CPU memory and SSD, and fetched back over PCIe or the inter-node network on a hit" width="440"></p>
 
 > KV cache is evicted tier by tier to CPU memory and SSD. On a hit it is fetched along the blue arrows, and the links on that path set the time added to TTFT.
 
@@ -145,7 +145,7 @@ The more concurrent requests, the larger the KV cache resident in GPU memory. Wh
 - **AFD**: In attention, each request reads its own KV cache, so a larger batch does not amortize the reads; experts approach compute-bound at large batch sizes. With the two split into separate pools, the expert GPUs store no KV cache and can gather the tokens of several attention instances<sup>[<a href="#ref-18">18</a>]</sup>; the number of requests that can be served at the same time is still limited by the KV cache capacity of the attention pool. Bottleneck moves to **🟦 Bandwidth wall · inter-node**: When the two pools are deployed across nodes and the round-trip transfers cannot be overlapped with the computation of other micro-batches, the experts or attention wait for the network
 - **Ping-pong pipeline**: MegaScale-Infer splits a batch into several micro-batches that alternate between the two pools: while one pool computes, the other processes another micro-batch, so communication between the pools is overlapped with computation<sup>[<a href="#ref-18">18</a>]</sup>. On a homogeneous cluster, its per-GPU decode throughput is up to 1.90 times that of TensorRT-LLM; with H20 for attention and L40S for experts, its decode throughput per unit cost is up to 1.86 times that of TensorRT-LLM on H20<sup>[<a href="#ref-18">18</a>]</sup>.
 
-<img src="figures/afd.en.svg" alt="The attention pool keeps the KV cache of each request; the expert pool gathers tokens from different instances" width="440">
+<p align="center"><img src="figures/afd.en.svg" alt="The attention pool keeps the KV cache of each request; the expert pool gathers tokens from different instances" width="440"></p>
 
 > Tokens from two instances go to the expert pool. The orange KV cache stays in the attention pool and still limits the number of concurrent requests.
 

@@ -28,7 +28,7 @@ prefill 一次处理整段输入，受算力限制；decode 受显存带宽限�
 - **P/D 配比**：按输入、输出长度和两组的处理速率分配 GPU，减少一组排队、另一组空闲的时间。Mooncake 用 4 个节点测试两个长输入的数据集，2 个 prefill 加 2 个 decode 时两组负载不均衡，TTFT 比 3 个加 1 个和 4 个 vLLM 实例都差<sup>[<a href="#ref-11">11</a>]</sup>。
 - **过载时早拒绝**：分离部署时，decode 组拒绝的请求已占用 prefill 的算力。Mooncake 在 prefill 之前决定是否接受，decode 组的负载按 prefill 完成时预测<sup>[<a href="#ref-11">11</a>]</sup>。8 个 prefill 加 8 个 decode 实例以 2 倍速回放 23,000 个请求，基线策略拒绝 4,183 个，按预测提前决定时拒绝 3,589 个<sup>[<a href="#ref-11">11</a>]</sup>。
 
-<img src="figures/prefill-schedule.svg" alt="整段 prefill、分块调度与 P/D 分离对在途请求的影响" width="440">
+<p align="center"><img src="figures/prefill-schedule.svg" alt="整段 prefill、分块调度与 P/D 分离对在途请求的影响" width="440"></p>
 
 > 分块让在途请求每步都能 decode，P/D 分离让 decode 组不受 prefill 打断，代价是每个请求的 KV cache 跨组传一次。
 
@@ -45,7 +45,7 @@ prefill 全部算完再整段传时，传输时间全部加在第二个 token �
 
 prefill 结束后，最后一层的传输仍在第二个 token 之前。其余各层能否被 prefill 覆盖，取决于链路带宽是否高于 prefill 生成 KV cache 的速度 $`B^*`$（见<a href="#kv-fetch">第 6 环</a>）：Llama 2 7B 约 38 GB/s，跨节点 50 GB/s 的余量不大；Llama 3 70B 约 2.3 GB/s，余量 20 倍以上。
 
-<img src="figures/kv-transfer.svg" alt="整段传输在 prefill 之后开始，逐层传输让第 i 层的 KV cache 传输与下一层计算重叠，末层仍需等待。" width="440">
+<p align="center"><img src="figures/kv-transfer.svg" alt="整段传输在 prefill 之后开始，逐层传输让第 i 层的 KV cache 传输与下一层计算重叠，末层仍需等待。" width="440"></p>
 
 > 虚线右侧的传输会推迟第二个 token。
 
@@ -70,7 +70,7 @@ prefill 结束后，最后一层的传输仍在第二个 token 之前。其余�
 - **按近似 radix tree 路由**：SGLang v0.4 的路由器按经过它的请求，为每个实例推测一份近似的 radix tree，把请求发到命中率高的实例，同时做负载均衡<sup>[<a href="#ref-10">10</a>]</sup>。同一测试中命中率提高到 75%，吞吐约为 1.9 倍<sup>[<a href="#ref-10">10</a>]</sup>。 *代价：热门前缀所在的实例排队变长。*
 - **按估计的 TTFT 路由**：Mooncake 为每个实例估计这个请求的 TTFT：排队时间，加上未命中部分的 prefill 时间和从其他节点取回 KV cache 的时间，选最小的实例；都超过 SLO 时拒绝请求<sup>[<a href="#ref-11">11</a>]</sup>。
 
-<img src="figures/cache-routing.svg" alt="按负载分发时请求分到没有缓存的实例、重新 prefill，cache-aware 路由把它发到存有前缀的实例" width="440">
+<p align="center"><img src="figures/cache-routing.svg" alt="按负载分发时请求分到没有缓存的实例、重新 prefill，cache-aware 路由把它发到存有前缀的实例" width="440"></p>
 
 > 前缀 P 的 KV cache 在实例 A。按负载分到实例 B 要重新 prefill P（绿色）；发到实例 A 只算未命中的部分，代价是实例 A 要一直保留 P 的 KV cache（橙色）。
 
@@ -85,7 +85,7 @@ prefill 结束后，最后一层的传输仍在第二个 token 之前。其余�
 - **分层存储**：KV cache 从显存淘汰时写到 CPU 内存，再写到 SSD，命中时取回<sup>[<a href="#ref-13">13</a>]</sup>。CachedAttention 在多轮对话上把 TTFT 最多降低 87%，prefill 吞吐最多提高到 7.8 倍<sup>[<a href="#ref-13">13</a>]</sup>；LMCache 为 vLLM 和 SGLang 提供这一层<sup>[<a href="#ref-14">14</a>]</sup>。 *代价：取回经过 PCIe，SSD 更慢。*
 - **KV cache 池**：Mooncake 把各节点的 CPU 内存和 SSD 合成一个池，用 RDMA 传输，相同前缀按块哈希去重；任一 prefill 实例都能取用，路由不必发到持有缓存的实例<sup>[<a href="#ref-12">12</a>]</sup>。与只用本地缓存相比，命中率最多提高 136%<sup>[<a href="#ref-12">12</a>]</sup>。 *代价：取回经过跨节点网络。*
 
-<img src="figures/kv-tiers.svg" alt="KV cache 从显存淘汰到 CPU 内存和 SSD，命中时经 PCIe 或跨节点网络取回" width="440">
+<p align="center"><img src="figures/kv-tiers.svg" alt="KV cache 从显存淘汰到 CPU 内存和 SSD，命中时经 PCIe 或跨节点网络取回" width="440"></p>
 
 > KV cache 依次淘汰到 CPU 内存和 SSD，命中时沿蓝色箭头取回；取回经过的链路决定它加在 TTFT 上的时间。
 
@@ -145,7 +145,7 @@ DeepSeek-V3 的 decode 用 320 个 GPU 组成 EP 组，其中 64 个放冗余 ex
 - **AFD**：attention 的每个请求读自己的 KV cache，加大 batch 不能分摊；expert 在 batch 大时接近 compute-bound。拆成两个池后，expert 的 GPU 不存 KV cache，可以汇集多个 attention 实例的 token<sup>[<a href="#ref-18">18</a>]</sup>；能同时服务的请求数仍受 attention 池的 KV cache 容量限制。 瓶颈转移到 **🟦 带宽墙 · 跨节点**：两个池跨节点部署、往返传输不能被其他 micro-batch 的计算覆盖时，expert 或 attention 要等待网络
 - **Ping-pong pipeline**：MegaScale-Infer 把一个 batch 切成多个 micro-batch 在两个池之间交替传递，一个池计算时另一个池处理别的 micro-batch，跨池通信被计算覆盖<sup>[<a href="#ref-18">18</a>]</sup>。同构集群上，每个 GPU 的 decode 吞吐最高是 TensorRT-LLM 的 1.90 倍；attention 用 H20、expert 用 L40S 时，单位成本的 decode 吞吐最高是 H20 上 TensorRT-LLM 的 1.86 倍<sup>[<a href="#ref-18">18</a>]</sup>。
 
-<img src="figures/afd.svg" alt="attention 池保留各请求的 KV cache，expert 池汇集不同实例的 token" width="440">
+<p align="center"><img src="figures/afd.svg" alt="attention 池保留各请求的 KV cache，expert 池汇集不同实例的 token" width="440"></p>
 
 > 两个实例的 token 汇入 expert 池，橙色的 KV cache 留在 attention 池，仍限制着并发请求数。
 

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 312" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">4 段流水线的前向：m = 1 与 m = 4 时各段在每个时间单位处理的 micro-batch</title>
   <desc id="desc">格子里的数字是 micro-batch 编号，虚线格是空闲；m 从 1 增到 4，空闲从 75% 降到 43%。</desc>
   <style>

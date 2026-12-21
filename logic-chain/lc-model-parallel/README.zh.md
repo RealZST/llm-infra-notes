@@ -28,7 +28,7 @@ Llama 3 405B 的 8K 阶段，16384 个 GPU<sup>[<a href="#ref-2">2</a>]</sup>。
 
 - **TP**：每个矩阵乘切成 $`t`$ 份，$`t`$ 个 GPU 共同计算一个副本，$`N`$ 个 GPU 组成 $`N/t`$ 个副本。FFN 的第一个矩阵按列切，非线性函数在本地计算；第二个按行切，出口用 all-reduce 对部分和求和<sup>[<a href="#ref-5">5</a>]</sup>。attention 按 head 切。 *代价：每层前向、反向各 2 次 all-reduce。*
 
-<img src="figures/tp-ffn.svg" alt="各 GPU 将相同的 X 乘以各自的列块，再用对应的行块计算部分和" width="440">
+<p align="center"><img src="figures/tp-ffn.svg" alt="各 GPU 将相同的 X 乘以各自的列块，再用对应的行块计算部分和" width="440"></p>
 
 > 同一字母标出同一个 GPU 负责的列块和行块，两次矩阵乘之间的非线性运算留在本地。
 
@@ -53,7 +53,7 @@ Llama 3 405B，$`t = 8`$，一条 8K 序列；每个 GPU 按 400 TFLOP/s 计<sup
 
 - **SP（Megatron-LM 的 sequence parallelism）**：LayerNorm、Dropout 对每个 token 单独计算，这部分沿序列切成 $`t`$ 份<sup>[<a href="#ref-6">6</a>]</sup>。原来的 all-reduce 拆成进入 TP 区域前的 all-gather 和离开时的 reduce-scatter，通信量不变。一条 8K 序列全部保存时降到约 72 GB。
 
-<img src="figures/sp-boundary.svg" alt="同一组 GPU 进入 TP 时收齐序列，离开 TP 时各自保留序列分片" width="440">
+<p align="center"><img src="figures/sp-boundary.svg" alt="同一组 GPU 进入 TP 时收齐序列，离开 TP 时各自保留序列分片" width="440"></p>
 
 > SP 与 TP 使用同一组 GPU，每个 GPU 在 SP 区域只存 1/t 的序列，进入 TP 区域时收齐完整序列。
 
@@ -87,7 +87,7 @@ A^\text{TP} = sbh\left(10 + \frac{24}{t}\right) \qquad A^\text{TP+SP} = \frac{34
 
 - **GPipe**：序列分成 $`m`$ 个 micro-batch 依次送入，各段同时处理不同的 micro-batch，梯度累加后统一更新<sup>[<a href="#ref-8">8</a>]</sup>。开头和结尾的空闲（bubble）占比降到 $`(p-1)/(m+p-1)`$<sup>[<a href="#ref-8">8</a>, <a href="#ref-11">11</a>]</sup>。 *代价：micro-batch 越小，单个 GPU 的吞吐越低。*
 
-<img src="figures/gpipe-bubble.svg" alt="4 段流水线的前向：m = 1 与 m = 4 时各段在每个时间单位处理的 micro-batch" width="440">
+<p align="center"><img src="figures/gpipe-bubble.svg" alt="4 段流水线的前向：m = 1 与 m = 4 时各段在每个时间单位处理的 micro-batch" width="440"></p>
 
 > 4 段的前向：格子里的数字是 micro-batch 编号，虚线格是空闲。m 从 1 增到 4，空闲从 75% 降到 43%。
 
@@ -109,7 +109,7 @@ A^\text{TP} = sbh\left(10 + \frac{24}{t}\right) \qquad A^\text{TP+SP} = \frac{34
 
 - **1F1B**：每段先做几个前向，之后一个前向、一个反向交替，反向完成即释放这个 micro-batch 的激活<sup>[<a href="#ref-9">9</a>]</sup>。同时保留的激活从 $`m`$ 份降到 $`\min(m, p)`$ 份，bubble 不变<sup>[<a href="#ref-11">11</a>]</sup>。
 
-<img src="figures/activation-schedule.svg" alt="第一段的前向、反向顺序与尚未释放的激活份数" width="440">
+<p align="center"><img src="figures/activation-schedule.svg" alt="第一段的前向、反向顺序与尚未释放的激活份数" width="440"></p>
 
 > 在 4 段、16 个 micro-batch 的例子中，1F1B 让第一段更早释放激活。
 
@@ -155,7 +155,7 @@ ZB-H1 的显存不超过 1F1B，前向、$`B`$、$`W`$ 时间相同时 bubble �
 - **DeepSpeed-Ulysses**：attention 前用 all-to-all 把 Q、K、V 从按序列切分换成按 head 切分，每个 GPU 对完整序列计算 $`1/c`$ 的 head，之后再换回<sup>[<a href="#ref-15">15</a>]</sup>。 *代价：$`t \cdot c`$ 不超过 head 数；GQA 下超过 KV head 数时要复制 K、V，405B 只有 8 个 KV head。*
 - **all-gather K、V（Llama 3）**：先 all-gather 全部 K、V，每个 GPU 再对自己的 query 计算<sup>[<a href="#ref-2">2</a>]</sup>，容易支持同一序列中不同文档之间的 mask。128K 阶段 $`c = 16`$<sup>[<a href="#ref-2">2</a>]</sup>，每个 GPU 8192 个 token。 *代价：通信不与计算重叠。*
 
-<img src="figures/cp-layout.svg" alt="Ring Attention、Ulysses 与 all-gather 在长序列 attention 中的数据布局" width="440">
+<p align="center"><img src="figures/cp-layout.svg" alt="Ring Attention、Ulysses 与 all-gather 在长序列 attention 中的数据布局" width="440"></p>
 
 > 沿环传递和 all-gather 都让 Q 留在原处，Ulysses 则让 GPU A 改为持有完整序列的一部分 head。
 
@@ -179,7 +179,7 @@ causal mask 下，第 $`j`$ 个位置的 query 要与前 $`j`$ 个位置计算�
 
 - **前后配对（Llama 3）**：序列切成 $`2c`$ 块，第 $`i`$ 个 GPU（$`i = 0, \dots, c-1`$）取第 $`i`$ 块和第 $`2c-1-i`$ 块，靠前与靠后的块搭配，以均衡各 GPU 的负载<sup>[<a href="#ref-2">2</a>]</sup>。
 
-<img src="figures/cp-pairs.svg" alt="c = 4 时，序列的 8 块沿 causal mask 的对角线前后配对" width="440">
+<p align="center"><img src="figures/cp-pairs.svg" alt="c = 4 时，序列的 8 块沿 causal mask 的对角线前后配对" width="440"></p>
 
 > 高亮的两块分别是第 i 块和第 2c−1−i 块，交给同一个 GPU 可以让靠前和靠后的计算量互补。
 
@@ -194,7 +194,7 @@ causal mask 下，第 $`j`$ 个位置的 query 要与前 $`j`$ 个位置计算�
 - **各维相乘**：$`N = t \cdot c \cdot p \cdot d`$，依次是 TP、CP、PP、DP 的并行度。Llama 3 按这一顺序由内到外分组<sup>[<a href="#ref-2">2</a>]</sup>，通信最频繁的 TP 用节点内的 NVLink，CP、PP、DP 走节点间网络。
 - **DP 一层的分片**：8K 阶段 $`c = 1`$、$`d = 128`$<sup>[<a href="#ref-2">2</a>]</sup>，每个 GPU 的训练状态在 128 个副本上各存一份，可以再按 $`d`$ 分片。128K 阶段是 8 个数据副本，梯度同步覆盖 $`c \cdot d = 128`$ 个 GPU。
 
-<img src="figures/parallel-nesting.svg" alt="Llama 3 8K 阶段的 16384 个 GPU 按 TP、PP、DP 由内到外分组" width="440">
+<p align="center"><img src="figures/parallel-nesting.svg" alt="Llama 3 8K 阶段的 16384 个 GPU 按 TP、PP、DP 由内到外分组" width="440"></p>
 
 > 由内到外：节点内 8 个 GPU 做 TP，16 段 PP 组成一个副本，128 个副本做 DP；只有 TP 的通信在 NVLink 上。
 

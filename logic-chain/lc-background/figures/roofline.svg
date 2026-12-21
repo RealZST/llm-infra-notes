@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 304" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">按 arithmetic intensity 排列，RMSNorm 在 ridge point 左侧，线性层（n = 4096）在右侧</title>
   <desc id="desc">ridge point 左侧的 RMSNorm 是 memory-bound，对应带宽墙；右侧 n = 4096 的线性层是 compute-bound，对应算力墙。</desc>
   <style>

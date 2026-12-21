@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">同步和落后一步的异步 rollout 时间线</title>
   <desc id="desc">异步执行时，训练组用上一批样本更新参数，生成组同时用更新前的参数生成下一批。</desc>
   <style>

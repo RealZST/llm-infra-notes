@@ -28,7 +28,7 @@ The total number of tokens per step has an upper limit. For Llama 3 405B it is 1
 
 - **TP**: Each matrix multiplication is split into $`t`$ parts and $`t`$ GPUs jointly compute one replica, so $`N`$ GPUs form $`N/t`$ replicas. The first matrix of the FFN is split by column, and the nonlinear function is computed locally; the second is split by row, and at the output an all-reduce sums the partial sums<sup>[<a href="#ref-5">5</a>]</sup>. Attention is split by head. *Cost: 2 all-reduces per layer in each of the forward and backward passes.*
 
-<img src="figures/tp-ffn.en.svg" alt="Each GPU multiplies the same X by its own column block, then computes a partial sum with the matching row block" width="440">
+<p align="center"><img src="figures/tp-ffn.en.svg" alt="Each GPU multiplies the same X by its own column block, then computes a partial sum with the matching row block" width="440"></p>
 
 > The same letter marks the column block and the row block that one GPU handles. The nonlinear operation between the two matrix multiplications stays local.
 
@@ -53,7 +53,7 @@ In the standard GPT architecture, TP does not split the inputs of the two LayerN
 
 - **SP (sequence parallelism in Megatron-LM)**: LayerNorm and Dropout operate on each token independently, so this part is split along the sequence into $`t`$ parts<sup>[<a href="#ref-6">6</a>]</sup>. The original all-reduce becomes an all-gather before entering the TP region and a reduce-scatter on leaving it, with the same communication volume. Keeping all activations of one 8K sequence then takes about 72 GB.
 
-<img src="figures/sp-boundary.en.svg" alt="The same GPUs gather the full sequence on entering TP and each keep a sequence shard on leaving TP" width="440">
+<p align="center"><img src="figures/sp-boundary.en.svg" alt="The same GPUs gather the full sequence on entering TP and each keep a sequence shard on leaving TP" width="440"></p>
 
 > SP and TP use the same GPUs. In the SP region each GPU stores only 1/t of the sequence; on entering the TP region it gathers the full sequence.
 
@@ -87,7 +87,7 @@ When all sequences of a step are fed in together, the forward pass goes through 
 
 - **GPipe**: The sequences are split into $`m`$ micro-batches that are fed in one after another; the stages process different micro-batches at the same time, and gradients are accumulated before a single update<sup>[<a href="#ref-8">8</a>]</sup>. The idle time at the start and the end (the bubble) drops to a fraction of $`(p-1)/(m+p-1)`$<sup>[<a href="#ref-8">8</a>, <a href="#ref-11">11</a>]</sup>. *Cost: the smaller the micro-batch, the lower the throughput of each GPU.*
 
-<img src="figures/gpipe-bubble.en.svg" alt="Forward pass of a 4-stage pipeline: the micro-batch each stage processes in every time unit, for m = 1 and m = 4" width="440">
+<p align="center"><img src="figures/gpipe-bubble.en.svg" alt="Forward pass of a 4-stage pipeline: the micro-batch each stage processes in every time unit, for m = 1 and m = 4" width="440"></p>
 
 > Forward pass with 4 stages: the number in a cell is the micro-batch, and dashed cells are idle. Raising m from 1 to 4 lowers idle time from 75% to 43%.
 
@@ -109,7 +109,7 @@ The activations of each micro-batch must be kept until its backward pass. GPipe 
 
 - **1F1B**: Each stage first runs a few forward passes, then alternates one forward and one backward; when a backward pass completes, the activations of that micro-batch are freed<sup>[<a href="#ref-9">9</a>]</sup>. The activations kept at once drop from $`m`$ micro-batches to $`\min(m, p)`$, and the bubble is unchanged<sup>[<a href="#ref-11">11</a>]</sup>.
 
-<img src="figures/activation-schedule.en.svg" alt="Order of forward and backward passes on the first stage, and the number of activation sets not yet freed" width="440">
+<p align="center"><img src="figures/activation-schedule.en.svg" alt="Order of forward and backward passes on the first stage, and the number of activation sets not yet freed" width="440"></p>
 
 > In an example with 4 stages and 16 micro-batches, 1F1B lets the first stage free activations earlier.
 
@@ -155,7 +155,7 @@ Activations are proportional to sequence length, so going from 8K to 128K multip
 - **DeepSpeed-Ulysses**: Before attention, an all-to-all changes Q, K and V from a split by sequence to a split by head; each GPU computes $`1/c`$ of the heads over the full sequence, and the layout is then changed back<sup>[<a href="#ref-15">15</a>]</sup>. *Cost: $`t \cdot c`$ cannot exceed the number of heads; with GQA, K and V must be replicated beyond the number of KV heads, and 405B has only 8 KV heads.*
 - **All-gather K, V (Llama 3)**: All K and V are first all-gathered, and each GPU then computes for its own queries<sup>[<a href="#ref-2">2</a>]</sup>. This makes it easy to support masks between different documents in the same sequence. In the 128K pre-training stage $`c = 16`$<sup>[<a href="#ref-2">2</a>]</sup>, with 8192 tokens per GPU. *Cost: communication does not overlap with compute.*
 
-<img src="figures/cp-layout.en.svg" alt="Data layout of Ring Attention, Ulysses and all-gather in long-sequence attention" width="440">
+<p align="center"><img src="figures/cp-layout.en.svg" alt="Data layout of Ring Attention, Ulysses and all-gather in long-sequence attention" width="440"></p>
 
 > Passing around the ring and all-gather both leave Q in place; with Ulysses, GPU A instead holds part of the heads for the full sequence.
 
@@ -179,7 +179,7 @@ Under a causal mask, the query at position $`j`$ computes scores with the first 
 
 - **Early-late chunk pairing (Llama 3)**: The sequence is split into $`2c`$ chunks, and GPU $`i`$ ($`i = 0, \dots, c-1`$) takes chunk $`i`$ and chunk $`2c-1-i`$, pairing an early chunk with a late one to balance the load across GPUs<sup>[<a href="#ref-2">2</a>]</sup>.
 
-<img src="figures/cp-pairs.en.svg" alt="With c = 4, the 8 chunks of the sequence form early-late pairs along the diagonal of the causal mask" width="440">
+<p align="center"><img src="figures/cp-pairs.en.svg" alt="With c = 4, the 8 chunks of the sequence form early-late pairs along the diagonal of the causal mask" width="440"></p>
 
 > The two highlighted chunks are chunk i and chunk 2c−1−i. Giving both to the same GPU lets the compute of the early and the late chunk complement each other.
 
@@ -194,7 +194,7 @@ In the 8K example the total tokens per step are fixed. With DP alone there are t
 - **Multiplying the dimensions**: $`N = t \cdot c \cdot p \cdot d`$, where the factors are the degrees of TP, CP, PP and DP in that order. Llama 3 groups the GPUs in this order from inner to outer<sup>[<a href="#ref-2">2</a>]</sup>: TP, which communicates most often, uses NVLink within a node, and CP, PP and DP go over the inter-node network.
 - **Sharding at the DP level**: In the 8K pre-training stage $`c = 1`$ and $`d = 128`$<sup>[<a href="#ref-2">2</a>]</sup>: the training state of each GPU is stored once in each of the 128 replicas and can be further sharded across $`d`$. The 128K pre-training stage has 8 data replicas, and gradient synchronization covers $`c \cdot d = 128`$ GPUs.
 
-<img src="figures/parallel-nesting.en.svg" alt="The 16384 GPUs of the Llama 3 8K pre-training stage, grouped from the inside out by TP, PP and DP" width="440">
+<p align="center"><img src="figures/parallel-nesting.en.svg" alt="The 16384 GPUs of the Llama 3 8K pre-training stage, grouped from the inside out by TP, PP and DP" width="440"></p>
 
 > From the inside out: the 8 GPUs of a node run TP, 16 PP stages form one replica, and 128 replicas run DP. Only TP communication stays on NVLink.
 

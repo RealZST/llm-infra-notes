@@ -19,7 +19,7 @@
 
 - **KV cache**：保存每层的 K、V，每个请求每步只送进 1 个新 token。上下文 4096 token 时，Llama 2 7B 一个请求的 KV cache 约 2.1 GB。 *代价：显存随长度增长，Llama 2 7B 每个 token 512 KiB。*
 
-<img src="figures/kv-cache.svg" alt="第 t 步不存 K、V 时重算全部位置，有 KV cache 时只算新 token" width="440">
+<p align="center"><img src="figures/kv-cache.svg" alt="第 t 步不存 K、V 时重算全部位置，有 KV cache 时只算新 token" width="440"></p>
 
 > KV cache 保存前文各位置的 K、V，每步只计算新 token，并读取已存的 K、V。
 
@@ -39,7 +39,7 @@ decode 时线性层每读 2 字节 BF16 权重做 2 FLOP（一次乘加），$`b
 
 - **Continuous batching**：多个请求一起计算，共用一次权重读取。Orca 每一步都让完成的请求退出、排队的请求补入空出的位置；attention 按请求分别算，其余运算合批<sup>[<a href="#ref-9">9</a>]</sup>。GPT-3 175B 上，同样延迟下吞吐是 FasterTransformer 的 36.9 倍<sup>[<a href="#ref-9">9</a>]</sup>。
 
-<img src="figures/continuous-batch.svg" alt="当前步结束时 A 退出，下一步 C 补入，与 B 同批计算" width="440">
+<p align="center"><img src="figures/continuous-batch.svg" alt="当前步结束时 A 退出，下一步 C 补入，与 B 同批计算" width="440"></p>
 
 > 请求 A 结束后，排队的请求 C 在下一步就能补入，与 B 共读一次权重（蓝色），不必等 B 生成完。
 
@@ -53,7 +53,7 @@ Llama 2 7B、上下文 4096 token 时，一个满长请求的 KV cache 是 2.1 G
 
 **PagedAttention**：KV cache 按固定大小的块分配（默认每块 16 个 token），块在显存中不要求连续，由块表映射，浪费限于最后一块<sup>[<a href="#ref-10">10</a>]</sup>。vLLM 论文中，KV cache 空间里有效数据的占比从原有系统的约 20% 到 38% 提高到约 96%<sup>[<a href="#ref-10">10</a>]</sup>。
 
-<img src="figures/kv-blocks.svg" alt="序列 A 和 B 的块表指向同一个前缀块，末块分散在显存中" width="440">
+<p align="center"><img src="figures/kv-blocks.svg" alt="序列 A 和 B 的块表指向同一个前缀块，末块分散在显存中" width="440"></p>
 
 > PagedAttention 的块表让两个序列共享同一个物理前缀块，块内未用的空间只出现在各自的末块。
 

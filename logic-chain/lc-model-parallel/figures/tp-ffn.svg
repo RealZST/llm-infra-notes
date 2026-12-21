@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 352" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">各 GPU 将相同的 X 乘以各自的列块，再用对应的行块计算部分和</title>
   <desc id="desc">同一字母标出同一个 GPU 负责的列块和行块，两次矩阵乘之间的非线性运算留在本地。</desc>
   <style>

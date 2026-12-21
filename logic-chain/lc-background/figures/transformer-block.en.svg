@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 470" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">A token passes through the embedding, L layers and the output projection to give logits; each layer has an attention and an FFN sublayer</title>
   <desc id="desc">Each of the two sublayers has one normalization before it and one residual connection; the parameters are in the 4d² of attention and the 8d² of the FFN.</desc>
   <style>

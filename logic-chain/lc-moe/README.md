@@ -39,7 +39,7 @@ At 16 bytes per parameter, the training state of DeepSeek-V3 is about 10.7 TB, a
 
 - **EP**: Each of the $`n`$ GPUs in an EP group stores $`E/n`$ whole experts<sup>[<a href="#ref-3">3</a>]</sup>. Dispatch sends each token to the GPUs of its selected experts, and combine sends the outputs back. The communication volume grows with the number of tokens and does not depend on the total parameter count. *Cost: 2 all-to-alls per MoE layer in each of the forward and backward passes.*
 
-<img src="figures/expert-routing.en.svg" alt="A token is dispatched to the selected experts, and the outputs return via combine" width="440">
+<p align="center"><img src="figures/expert-routing.en.svg" alt="A token is dispatched to the selected experts, and the outputs return via combine" width="440"></p>
 
 > EP places whole experts on different GPUs; what travels back and forth is the tokens and the expert outputs.
 
@@ -58,7 +58,7 @@ Dispatch and combine cross nodes over 50 GB/s InfiniBand (IB); within a node, NV
 - **Node-limited routing**: The router selects 4 nodes by the sum of the 2 highest expert scores on each node, then selects the top-8 within them<sup>[<a href="#ref-1">1</a>]</sup>. A token goes over IB only once per target node and is then forwarded over NVLink, so at most 4 copies cross nodes. *Cost: narrower choice of experts.*
 - **FP8 dispatch**: The up-projection uses an FP8 matrix multiplication, so its input must be quantized to FP8. This step is moved before dispatch, cutting each element from 2 bytes to 1<sup>[<a href="#ref-1">1</a>]</sup>. Combine stays in BF16. *Cost: numerical error.*
 
-<img src="figures/node-dispatch.en.svg" alt="Cross-node dispatch sends to each target node, then NVLink forwards to the selected experts" width="440">
+<p align="center"><img src="figures/node-dispatch.en.svg" alt="Cross-node dispatch sends to each target node, then NVLink forwards to the selected experts" width="440"></p>
 
 > If several experts a token selects are on the same target node, only one copy is sent to that node over IB.
 
@@ -76,7 +76,7 @@ The technical report states that cross-node EP brings the ratio of compute time 
 
 - **DualPipe**: Each chunk is divided into attention, dispatch, MLP and combine. Forward and backward chunks of different micro-batches are paired and interleaved, so one computes while the other communicates<sup>[<a href="#ref-1">1</a>]</sup>. *Cost: two copies of the parameters; 20 SMs for communication.*
 
-<img src="figures/dualpipe.en.svg" alt="Forward dispatch of one micro-batch overlaps the backward MLP of another, and backward dispatch overlaps forward MLP" width="440">
+<p align="center"><img src="figures/dualpipe.en.svg" alt="Forward dispatch of one micro-batch overlaps the backward MLP of another, and backward dispatch overlaps forward MLP" width="440"></p>
 
 > While the forward MLP waits for its own dispatch, another micro-batch is computing its backward MLP.
 
@@ -94,7 +94,7 @@ When one GPU receives 2 times the average number of tokens, the expert part of t
 - **Auxiliary loss**: A term $`\alpha \cdot E \cdot \sum_i f_i P_i`$ is added to the training objective<sup>[<a href="#ref-4">4</a>]</sup>: the more tokens an expert receives, the more the router's probability for it is penalized; $`\alpha`$ controls the strength of the penalty. *Cost: its gradients conflict with the language-modeling objective<sup>[<a href="#ref-5">5</a>]</sup>, and quality drops when $`\alpha`$ is too large.*
 - **Auxiliary-loss-free balancing**: Each expert's bias is added to its score only when selecting the top-k and does not enter the loss<sup>[<a href="#ref-5">5</a>]</sup>. At each step the load is counted over the whole batch, and the bias of an overloaded expert is decreased by $`\gamma`$ and that of an underloaded expert increased by $`\gamma`$. DeepSeek-V3 relies mainly on this and drops no tokens<sup>[<a href="#ref-1">1</a>]</sup>. *Cost: the router does not select experts strictly by score.*
 
-<img src="figures/expert-load.en.svg" alt="With unbalanced load the other GPUs wait for the busiest one; with balanced load all GPUs finish together" width="440">
+<p align="center"><img src="figures/expert-load.en.svg" alt="With unbalanced load the other GPUs wait for the busiest one; with balanced load all GPUs finish together" width="440"></p>
 
 > When GPU 1 receives twice the average number of tokens, the other GPUs finish and wait, and the expert part of the layer takes about twice as long as with balanced load.
 

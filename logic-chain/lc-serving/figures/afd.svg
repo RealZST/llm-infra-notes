@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 251" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">attention 池保留各请求的 KV cache，expert 池汇集不同实例的 token</title>
   <desc id="desc">两个实例的 token 汇入 expert 池，橙色的 KV cache 留在 attention 池，仍限制着并发请求数。</desc>
   <style>

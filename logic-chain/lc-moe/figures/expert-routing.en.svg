@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 296" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">A token is dispatched to the selected experts, and the outputs return via combine</title>
   <desc id="desc">EP places whole experts on different GPUs; what travels back and forth is the tokens and the expert outputs.</desc>
   <style>

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 314" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">With unbalanced load the other GPUs wait for the busiest one; with balanced load all GPUs finish together</title>
   <desc id="desc">When GPU 1 receives twice the average number of tokens, the expert part of the layer takes about twice as long as with balanced load.</desc>
   <style>

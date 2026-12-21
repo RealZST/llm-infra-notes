@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 342" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Read and write paths across the boundary between on-chip memory and HBM in the standard implementation and in FlashAttention</title>
   <desc id="desc">Following the blue arrows: after tiling, S and P no longer cross the dashed line; O is still read back and updated.</desc>
   <style>

@@ -23,7 +23,7 @@
 - **Selective recomputation**：其余激活放得下时，只重算 attention 中与 $`5as^2b`$ 对应的部分<sup>[<a href="#ref-2">2</a>]</sup>。GPT-3 175B 的配置下，激活减少 70%<sup>[<a href="#ref-2">2</a>]</sup>；本例的其余激活约 210 GB，仍放不下。 *代价：运算量增加 2.7%<sup>[<a href="#ref-2">2</a>]</sup>。*
 - **梯度累积**：一步的 batch 分成 $`m`$ 个 micro-batch 依次前向、反向，梯度在本地累加，激活峰值约降到 $`1/m`$。按 token 数加权累加时，结果与整批计算相同。 瓶颈转移到 **🟩 算力墙**：micro-batch 过小时，矩阵乘的并行度不足，GPU 的算力利用率下降
 
-<img src="figures/checkpointing.svg" alt="逐层重算缩短了中间结果的保留时间，层输入仍保留至反向" width="440">
+<p align="center"><img src="figures/checkpointing.svg" alt="逐层重算缩短了中间结果的保留时间，层输入仍保留至反向" width="440"></p>
 
 > 逐层重算前后，层输入的保留区间一样长，缩短的是中间结果的保留区间。
 
@@ -70,7 +70,7 @@ attention 依次算 $`S = QK^\top`$、$`P = \text{softmax}(S)`$、$`O = PV`$，$
 - **online softmax**：一趟中同时更新已读元素的最大值与指数和，最大值变大时，已累加的和按新的最大值换算<sup>[<a href="#ref-15">15</a>]</sup>。两段的统计量可以同样合并，softmax 因此能分块计算。 *代价：每个元素多约两次运算。*
 - **FlashAttention**：$`Q`$、$`K`$、$`V`$ 分块读进 shared memory，每块 $`S`$ 在芯片内经过 softmax、乘 $`V`$，累加进 $`O`$ 后丢弃<sup>[<a href="#ref-16">16</a>]</sup>。论文的例子中，读写显存从 40.3 GB 降到 4.4 GB<sup>[<a href="#ref-16">16</a>]</sup>。 *代价：反向时用每行的统计量重算分数矩阵，运算量多约 13%。*
 
-<img src="figures/flash-io.svg" alt="标准实现和 FlashAttention 跨越片上与显存边界的读写路径" width="440">
+<p align="center"><img src="figures/flash-io.svg" alt="标准实现和 FlashAttention 跨越片上与显存边界的读写路径" width="440"></p>
 
 > 沿蓝色箭头看，分块后 S 和 P 不再跨越虚线，O 仍需读回并更新。
 
@@ -92,7 +92,7 @@ A100 的 BF16 矩阵乘峰值是 312 TFLOP/s，FP32 非矩阵乘运算只有 19.
 
 - **FlashAttention-2**：循环结束后统一缩放一次输出；外层遍历 $`Q`$ 的行块，各行块分给不同的 thread block；$`Q`$ 按行切给各 warp，前向中 warp 之间不交换部分结果<sup>[<a href="#ref-17">17</a>]</sup>。比 FlashAttention 快约 2 倍，在 A100 上达到峰值的 50% 到 73%<sup>[<a href="#ref-17">17</a>]</sup>。
 
-<img src="figures/warp-rows.svg" alt="FlashAttention 有 SM 空闲、多个 warp 合算一行，FlashAttention-2 的 SM 都在计算、各个 warp 各算不同的 Q 行" width="440">
+<p align="center"><img src="figures/warp-rows.svg" alt="FlashAttention 有 SM 空闲、多个 warp 合算一行，FlashAttention-2 的 SM 都在计算、各个 warp 各算不同的 Q 行" width="440"></p>
 
 > 序列长、batch 小时，按 batch 和 head 分出的 thread block 少于 SM，虚线格的 SM 空闲；再按 Q 的行块分之后 SM 都有工作。SM 内把 Q 按行分给 warp，汇合到 shared memory 的路径随之消失。
 
@@ -107,7 +107,7 @@ H100 的 FP16 矩阵乘是 989 TFLOP/s，指数等特殊函数只有 3.9 TFLOP/s
 - **warp specialization、pingpong 调度**：生产者 warpgroup 用 TMA 读下一块 $`K`$、$`V`$，消费者用 WGMMA 算当前块；两个消费者错开，一个做 softmax 时另一个做矩阵乘<sup>[<a href="#ref-19">19</a>]</sup>。连同 warpgroup 内 softmax 与矩阵乘的流水，FP16 前向比 FlashAttention-2 快 1.5 到 2.0 倍，最高 740 TFLOP/s，利用率 75%<sup>[<a href="#ref-19">19</a>]</sup>。
 - **FP8**：FP8 Tensor Core 的吞吐是 FP16 的 2 倍，FP8 前向接近 1.2 PFLOP/s<sup>[<a href="#ref-19">19</a>]</sup>。按块量化，并把 $`Q`$、$`K`$ 乘以同一个随机正交矩阵以分散离群值，在含离群值的测试中，误差约为逐张量量化的 1/2.6<sup>[<a href="#ref-19">19</a>]</sup>。 *代价：数值误差。*
 
-<img src="figures/fa3-pipeline.svg" alt="FlashAttention-2 中读数据、矩阵乘和指数运算依次执行，FlashAttention-3 中三者同时进行" width="440">
+<p align="center"><img src="figures/fa3-pipeline.svg" alt="FlashAttention-2 中读数据、矩阵乘和指数运算依次执行，FlashAttention-3 中三者同时进行" width="440"></p>
 
 > FlashAttention-2 的 Tensor Core 只在矩阵乘时工作。FlashAttention-3 的生产者用 TMA 读数据，两个消费者错开做矩阵乘和指数运算（exp），Tensor Core 一直在工作。
 

@@ -23,7 +23,7 @@ The compute of training far exceeds what one GPU delivers. Llama 3 405B, for exa
 - **Ring all-reduce**: The $`N`$ GPUs form a ring and the gradients are split into $`N`$ segments. A reduce-scatter is followed by an all-gather, each taking $`N-1`$ steps<sup>[<a href="#ref-6">6</a>]</sup>. Each GPU sends $`2(N-1)/N \cdot \Phi \approx 2\Phi`$ elements<sup>[<a href="#ref-6">6</a>]</sup>, the same on every GPU and nearly independent of $`N`$. *Cost: the ring takes $`2(N-1)`$ steps, so the fixed overhead grows linearly with $`N`$.*
 - **Double binary tree**: Introduced in NCCL 2.4<sup>[<a href="#ref-5">5</a>]</sup>. Each GPU sends and receives the same amount of data as with the ring, and the fixed overhead grows logarithmically with $`N`$. When the ring gives higher bandwidth, NCCL switches to the ring automatically.
 
-<img src="figures/ring-all-reduce.en.svg" alt="Dark boxes mark the segment each GPU obtains by reduction; light boxes mark the segments it receives afterwards" width="440">
+<p align="center"><img src="figures/ring-all-reduce.en.svg" alt="Dark boxes mark the segment each GPU obtains by reduction; light boxes mark the segments it receives afterwards" width="440"></p>
 
 > Each of the two phases takes N−1 steps, and in each step every GPU sends exactly one segment to the next GPU, so all GPUs send the same amount.
 
@@ -43,7 +43,7 @@ The backward pass runs from the last layer to the first. Once it has passed laye
 
 - **Gradient bucketing**: Parameters are divided into buckets in advance<sup>[<a href="#ref-3">3</a>]</sup>. Once all gradients in a bucket have been computed, the all-reduce of that bucket starts while the backward pass continues through the earlier layers. In the PyTorch DDP paper (32 GPUs), this speeds up BERT by 35.2% compared with no overlap<sup>[<a href="#ref-4">4</a>]</sup>. *Cost: communication of the last bucket cannot be overlapped.*
 
-<img src="figures/bucket-overlap.en.svg" alt="The all-reduce of the first bucket overlaps with the backward pass; the bucket that contains the gradients of the first layer is sent last" width="440">
+<p align="center"><img src="figures/bucket-overlap.en.svg" alt="The all-reduce of the first bucket overlaps with the backward pass; the bucket that contains the gradients of the first layer is sent last" width="440"></p>
 
 > In the figure, the first bucket can be sent as soon as it holds the gradients of the last few layers; the bucket that contains the gradients of the first layer is ready only when the backward pass ends.
 
@@ -82,7 +82,7 @@ The forward and backward passes of each layer need the full parameters of that l
 
 - **ZeRO-3**: Each GPU stores only $`1/N`$ of the parameters<sup>[<a href="#ref-6">6</a>]</sup>. Before the forward pass and before the backward pass of each layer, the parameters of that layer are all-gathered once and freed after the computation. Training state drops to $`16\Phi/N`$<sup>[<a href="#ref-6">6</a>]</sup>. For 405B the total is about 6.5 TB, and holding only the resident state still takes at least 81 H100s. *Cost: communication per step $`2\Phi \to 3\Phi`$.*
 
-<img src="figures/zero-shards.en.svg" alt="Resident parameter shards of ZeRO-3 and the full parameters fetched layer by layer" width="440">
+<p align="center"><img src="figures/zero-shards.en.svg" alt="Resident parameter shards of ZeRO-3 and the full parameters fetched layer by layer" width="440"></p>
 
 > The 1/N of ZeRO-3 is only the resident share: the full parameters of a layer are fetched once before the forward pass and once before the backward pass, and freed after the computation.
 

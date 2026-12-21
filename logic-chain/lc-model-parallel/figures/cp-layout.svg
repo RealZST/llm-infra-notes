@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 383" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Ring Attention、Ulysses 与 all-gather 在长序列 attention 中的数据布局</title>
   <desc id="desc">沿环传递和 all-gather 都让 Q 留在原处，Ulysses 则让 GPU A 改为持有完整序列的一部分 head。</desc>
   <style>

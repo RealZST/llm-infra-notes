@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 199" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">The all-reduce of the first bucket overlaps with the backward pass; the bucket that contains the gradients of the first layer is sent last</title>
   <desc id="desc">In the figure, the first bucket can be sent as soon as it holds the gradients of the last few layers; the bucket that contains the gradients of the first layer is ready only when the backward pass ends.</desc>
   <style>

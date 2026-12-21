@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 184" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">One RL step: the inference engine runs rollouts, they are scored, the training engine updates the parameters, and the new parameters are synced back to the inference engine</title>
   <desc id="desc">Rollout is mostly decode and limited by memory bandwidth; the update is limited by compute; the parameters are synced between the two engines once per step.</desc>
   <style>

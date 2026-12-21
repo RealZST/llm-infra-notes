@@ -23,7 +23,7 @@
 - **Ring all-reduce**：$`N`$ 个 GPU 连成环，梯度切成 $`N`$ 段，先 reduce-scatter 再 all-gather，各走 $`N-1`$ 步<sup>[<a href="#ref-6">6</a>]</sup>。每个 GPU 发送 $`2(N-1)/N \cdot \Phi \approx 2\Phi`$ 个元素<sup>[<a href="#ref-6">6</a>]</sup>，各 GPU 相同，与 $`N`$ 基本无关。 *代价：环走 $`2(N-1)`$ 步，固定开销随 $`N`$ 线性增长。*
 - **Double binary tree**：NCCL 2.4 引入<sup>[<a href="#ref-5">5</a>]</sup>。每个 GPU 收发的数据量与 ring 相同，固定开销随 $`N`$ 按对数增长；ring 的带宽更高时，NCCL 自动改用 ring。
 
-<img src="figures/ring-all-reduce.svg" alt="深色标出每个 GPU 归约得到的段，浅色标出随后收到的段" width="440">
+<p align="center"><img src="figures/ring-all-reduce.svg" alt="深色标出每个 GPU 归约得到的段，浅色标出随后收到的段" width="440"></p>
 
 > 两个阶段各走 N−1 步，每步每个 GPU 只向下一个 GPU 发一段，所以各 GPU 的发送量相同。
 
@@ -43,7 +43,7 @@
 
 - **梯度分桶**：参数预先分成若干个桶<sup>[<a href="#ref-3">3</a>]</sup>。桶里的梯度全部算完，就发起这个桶的 all-reduce，前面各层继续反向。PyTorch DDP 论文中（32 个 GPU），与不重叠相比，BERT 加速 35.2%<sup>[<a href="#ref-4">4</a>]</sup>。 *代价：最后一个桶的通信不能重叠。*
 
-<img src="figures/bucket-overlap.svg" alt="第一个桶的 all-reduce 与反向重叠，包含第一层梯度的桶最后发出" width="440">
+<p align="center"><img src="figures/bucket-overlap.svg" alt="第一个桶的 all-reduce 与反向重叠，包含第一层梯度的桶最后发出" width="440"></p>
 
 > 图中第一个桶收齐靠后几层的梯度就能发出，含第一层梯度的桶要等反向结束才就绪。
 
@@ -82,7 +82,7 @@ ZeRO-1 为完整的本地梯度分配 $`2\Phi`$ 字节，reduce-scatter 之后�
 
 - **ZeRO-3**：每个 GPU 只存 $`1/N`$ 的参数<sup>[<a href="#ref-6">6</a>]</sup>。每层的前向和反向之前各 all-gather 一次这一层的参数，算完释放。训练状态降到 $`16\Phi/N`$<sup>[<a href="#ref-6">6</a>]</sup>：405B 约 6.5 TB，只放常驻状态也至少要 81 个 H100。 *代价：每步通信 $`2\Phi \to 3\Phi`$。*
 
-<img src="figures/zero-shards.svg" alt="ZeRO-3 的常驻参数分片与按层取回的完整参数" width="440">
+<p align="center"><img src="figures/zero-shards.svg" alt="ZeRO-3 的常驻参数分片与按层取回的完整参数" width="440"></p>
 
 > ZeRO-3 的 1/N 只表示常驻份额，前向和反向之前各取回一次本层的完整参数，算完释放。
 

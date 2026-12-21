@@ -25,7 +25,7 @@ PPO、GRPO 要求样本由当前参数生成（on-policy，见<a href="../lc-bac
 
 - **双引擎**：rollout 用推理引擎（vLLM、SGLang）：KV cache 按块分配<sup>[<a href="#ref-4">4</a>]</sup>，一条回答结束就补入新请求，同一次权重读取服务更多序列。更新用训练引擎（FSDP、Megatron-LM、DeepSpeed）<sup>[<a href="#ref-8">8</a>]</sup>，verl、OpenRLHF、slime 都采用这种分工<sup>[<a href="#ref-3">3</a>, <a href="#ref-5">5</a>, <a href="#ref-6">6</a>, <a href="#ref-7">7</a>]</sup>，推理与训练两部分的优化都能沿用。 *代价：两个引擎各存一份参数。*
 
-<img src="figures/rl-loop.svg" alt="RL 的一步：推理引擎 rollout，打分，训练引擎更新参数，再把新参数同步回推理引擎" width="440">
+<p align="center"><img src="figures/rl-loop.svg" alt="RL 的一步：推理引擎 rollout，打分，训练引擎更新参数，再把新参数同步回推理引擎" width="440"></p>
 
 > rollout 大部分时间是 decode，受显存带宽限制（蓝色）；更新受算力限制（绿色）；两个引擎之间每步同步一次参数，走的是蓝色的链路。
 
@@ -42,7 +42,7 @@ PPO、GRPO 要求样本由当前参数生成（on-policy，见<a href="../lc-bac
 
 108 MB 是学习率 $`10^{-6}`$、训练节点经公网向各地推理节点分发参数的部署实验中每次增量上传的均值<sup>[<a href="#ref-10">10</a>]</sup>，一次上传的窗口内至多 8 个梯度步；接收端重建的参数与训练端逐位相同。
 
-<img src="figures/weight-sync.svg" alt="训练侧 rank 0 汇集广播和按两侧分片交叉写入的对比" width="440">
+<p align="center"><img src="figures/weight-sync.svg" alt="训练侧 rank 0 汇集广播和按两侧分片交叉写入的对比" width="440"></p>
 
 > 汇集后广播时，全部参数经过训练侧 rank 0 的一块网卡，按传输表写入时，各训练 GPU 的网卡同时传输。
 
@@ -56,7 +56,7 @@ Noukhovitch et al. 用 online DPO 在 8 个 H100 上训练 Llama 3.1 8B，1 个 
 
 - **一步 off-policy 的异步 RL**：生成组用当前参数生成下一批数据，训练组同时用上一批数据更新<sup>[<a href="#ref-11">11</a>]</sup>，一步的时间理想情况下从两者之和降到其中较大者。上例训练快 38%，GPT-4o 评判的胜率与同步执行相同，都是 57.2%<sup>[<a href="#ref-11">11</a>]</sup>。 *代价：训练数据落后一步，算法要能容忍。*
 
-<img src="figures/rollout-overlap.svg" alt="同步和落后一步的异步 rollout 时间线" width="440">
+<p align="center"><img src="figures/rollout-overlap.svg" alt="同步和落后一步的异步 rollout 时间线" width="440"></p>
 
 > 异步执行时，训练组用上一批样本更新参数，生成组同时用更新前的参数生成下一批。
 
@@ -73,7 +73,7 @@ Seer 在 Moonlight、Qwen2-VL-72B、Kimi K2 的训练（共置部署）中测得
 - **可中断生成（AReaL）**：允许数据跨版本时用。生成组持续生成，训练组每凑够一批就更新<sup>[<a href="#ref-12">12</a>]</sup>；新参数到达时中断生成，用新参数重算 KV cache 后继续。H800 上 1.5B 到 32B 的模型，AReaL 整个系统的训练速度是 verl（按 verl 的吞吐估算）的 1.49 到 2.27 倍；其中可中断生成使 1.5B、7B 模型的生成吞吐分别提高 12%、17%<sup>[<a href="#ref-12">12</a>]</sup>。 *代价：每次中断重算 KV cache，数据落后至多设定的版本数。*
 - **按请求调度（Seer）**：要求同一版本（on-policy）时用。GRPO 对一个 prompt 采样的一组回答拆成独立请求，再分块调度到空余最多的实例（divided rollout），按估计长度长的先开始<sup>[<a href="#ref-13">13</a>]</sup>；长尾阶段用同组其他回答生成 draft，做 speculative decoding。在 32 到 256 个 H800 上的三个任务中，rollout 吞吐比 verl 高 44% 到 104%<sup>[<a href="#ref-13">13</a>]</sup>。 *代价：KV cache 在实例与全局池之间迁移。*
 
-<img src="figures/long-tail.svg" alt="一批 rollout 中多数回答很快结束，最长的回答决定这一批的时间，长尾阶段 GPU 用不满" width="440">
+<p align="center"><img src="figures/long-tail.svg" alt="一批 rollout 中多数回答很快结束，最长的回答决定这一批的时间，长尾阶段 GPU 用不满" width="440"></p>
 
 > 每条蓝色横条是一个回答的生成时间。虚线右侧只剩少数请求在生成，GPU 的大部分算力空闲，这一批仍要等最长的回答结束。
 
@@ -90,7 +90,7 @@ AReaL 用 decoupled PPO 修正版本差：1.5B 模型、最多落后 4 个版本
 - **环境级异步 rollout**：以一条轨迹的一轮为调度单位：一条轨迹等环境时，GPU 继续 decode 其他轨迹<sup>[<a href="#ref-15">15</a>]</sup>。ROLL Flash 在同步训练下，SWE 任务的训练时间从 10.22 小时降到 8.32 小时，ALFWorld 从 13.37 小时降到 8.44 小时<sup>[<a href="#ref-15">15</a>]</sup>。
 - **冗余环境 rollout**：启动比所需更多的环境组，收集到预定数量的轨迹就结束这一轮，不等慢的或失败的环境，训练时间再减少 7% 到 16%<sup>[<a href="#ref-15">15</a>]</sup>。环境级异步、冗余环境再与异步训练（数据最多落后 1 个版本）一起用时，相对同步训练，ALFWorld、SWE 分别加速 2.72 倍、1.81 倍<sup>[<a href="#ref-15">15</a>]</sup>。 *代价：多启动的环境组及其生成。*
 
-<img src="figures/environment-async.svg" alt="按轮同步和按轨迹异步调度时 GPU 与环境之间的等待" width="440">
+<p align="center"><img src="figures/environment-async.svg" alt="按轮同步和按轨迹异步调度时 GPU 与环境之间的等待" width="440"></p>
 
 > 按轮同步时 GPU 要等所有环境返回，按轨迹调度时，GPU 可以在 A 等待期间为 B 等其他轨迹生成 token。
 

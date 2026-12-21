@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Timelines of synchronous rollout and of asynchronous rollout one step behind</title>
   <desc id="desc">In asynchronous execution, the training group updates the parameters with the previous batch of samples while the generation group generates the next batch with the parameters from before the update.</desc>
   <style>

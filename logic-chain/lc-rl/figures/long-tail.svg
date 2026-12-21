@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 226" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">一批 rollout 中多数回答很快结束，最长的回答决定这一批的时间，长尾阶段 GPU 用不满</title>
   <desc id="desc">虚线右侧只剩少数请求在生成，GPU 的大部分算力空闲。</desc>
   <style>

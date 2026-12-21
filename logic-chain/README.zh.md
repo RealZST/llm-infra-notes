@@ -8,9 +8,9 @@ LLM 训练和推理的系统优化围绕三类瓶颈展开：显存、算力和�
 
 | 墙 | 开销 | 单位 | H100 |
 |---|---|---|---|
-| 🟧 显存墙 | **Data Placement**：数据放在哪、占多少显存 | `Bytes` | 80 GB |
-| 🟩 算力墙 | **Data Calculation**：在数据上执行的浮点运算 | `FLOP/s` | BF16：989 TFLOP/s |
-| 🟦 带宽墙 | **Data Movement**：访存（HBM 与 SRAM 之间）与通信（GPU 之间、节点之间） | `Bytes/s` | HBM 3.35 TB/s，NVLink 450 GB/s；跨节点网络 50 GB/s（每个 GPU 一块 400 Gb/s 网卡） |
+| 🟧&nbsp;显存墙 | **Data Placement**：数据放在哪、占多少显存 | `Bytes` | 80 GB |
+| 🟩&nbsp;算力墙 | **Data Calculation**：在数据上执行的浮点运算 | `FLOP/s` | BF16：989 TFLOP/s |
+| 🟦&nbsp;带宽墙 | **Data Movement**：访存（HBM 与 SRAM 之间）与通信（GPU 之间、节点之间） | `Bytes/s` | HBM 3.35 TB/s，NVLink 450 GB/s；跨节点网络 50 GB/s（每个 GPU 一块 400 Gb/s 网卡） |
 
 三堵墙的硬件来源、模型各部分的参数量和运算量见<a href="lc-background/README.zh.md">《背景：GPU 与 Transformer》</a>。下面分 7 个模块，每个模块对应一章；点击任意一行的做法，跳到该章中对应的一环，那里有推导和参考文献。
 

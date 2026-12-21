@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 470" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">token 经 embedding、L 层和输出投影得到 logits，每层有 attention 与 FFN 两个子层</title>
   <desc id="desc">每层的两个子层前各有一处归一化，各有一条残差；参数集中在 attention 的 4d² 与 FFN 的 8d²。</desc>
   <style>

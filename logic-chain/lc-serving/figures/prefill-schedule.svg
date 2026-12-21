@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 390" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">整段 prefill、分块调度与 P/D 分离对在途请求的影响</title>
   <desc id="desc">分块让在途请求每步都能 decode，P/D 分离让 decode 组不受 prefill 打断，代价是每个请求的 KV cache 跨组传一次。</desc>
   <style>

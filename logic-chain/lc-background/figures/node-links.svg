@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 313" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">节点内 GPU 通过 NVLink 互连，每个 GPU 的 PCIe 分别通向主机和网卡</title>
   <desc id="desc">节点内 GPU 之间走 NVLink，与主机内存或其他节点交换数据都要经过 GPU 的 PCIe。</desc>
   <style>

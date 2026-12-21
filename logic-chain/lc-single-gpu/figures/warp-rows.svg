@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 454" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">FlashAttention 的 thread block 少于 SM、warp 合算一行；FlashAttention-2 让 SM 都有工作、warp 各算不同的 Q 行</title>
   <desc id="desc">上半部分有 SM 空闲，warp 之间经 shared memory 同步；下半部分全部 SM 在计算，warp 之间不同步。</desc>
   <style>

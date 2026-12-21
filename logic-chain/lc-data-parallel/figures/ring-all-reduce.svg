@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 275" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">深色标出每个 GPU 归约得到的段，浅色标出随后收到的段</title>
   <desc id="desc">两个阶段各走 N−1 步，每步每个 GPU 只向下一个 GPU 发一段，所以各 GPU 的发送量相同。</desc>
   <style>

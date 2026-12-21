@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 313" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">GPUs in a node are connected by NVLink; the PCIe of each GPU leads to the host and to a NIC</title>
   <desc id="desc">Within a node, GPUs exchange data over NVLink; data exchanged with host memory or with other nodes goes through the PCIe of the GPU.</desc>
   <style>

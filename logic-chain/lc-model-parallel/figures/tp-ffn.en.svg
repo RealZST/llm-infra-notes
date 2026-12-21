@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 352" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Each GPU multiplies the same X by its own column block, then computes a partial sum with the matching row block</title>
   <desc id="desc">The same letter marks the column block and the row block that one GPU handles. The nonlinear operation between the two matrix multiplications stays local.</desc>
   <style>

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 312" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Forward pass of a 4-stage pipeline: the micro-batch each stage processes in every time unit, for m = 1 and m = 4</title>
   <desc id="desc">The number in a cell is the micro-batch; dashed cells are idle. Raising m from 1 to 4 lowers idle time from 75% to 43%.</desc>
   <style>

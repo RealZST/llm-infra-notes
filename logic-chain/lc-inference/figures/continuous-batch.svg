@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 225" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">当前步结束时 A 退出，下一步 C 补入，与 B 同批计算</title>
   <desc id="desc">请求 A 结束后，排队的请求 C 在下一步就能补入，与 B 共读一次权重，不必等 B 生成完。</desc>
   <style>

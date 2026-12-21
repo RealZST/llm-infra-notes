@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 272" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">跨节点 dispatch 按目标节点发送，再经 NVLink 转发到选中的 expert</title>
   <desc id="desc">一个 token 选中的多个 expert 若在同一目标节点，只需经 IB 向该节点发送一份。</desc>
   <style>

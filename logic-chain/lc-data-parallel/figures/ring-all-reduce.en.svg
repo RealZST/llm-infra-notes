@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 275" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Dark boxes mark the segment each GPU obtains by reduction; light boxes mark the segments it receives afterwards</title>
   <desc id="desc">Each of the two phases takes N−1 steps, and in each step every GPU sends one segment, only to the next GPU, so all GPUs send the same amount.</desc>
   <style>

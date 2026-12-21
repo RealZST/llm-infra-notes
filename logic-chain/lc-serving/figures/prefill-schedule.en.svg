@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 390" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Effect of an unchunked prefill, chunked scheduling and P/D disaggregation on in-flight requests</title>
   <desc id="desc">Chunking lets in-flight requests decode in every step. P/D disaggregation keeps prefill from interrupting the decode group, at the cost of transferring the KV cache of each request across groups once.</desc>
   <style>

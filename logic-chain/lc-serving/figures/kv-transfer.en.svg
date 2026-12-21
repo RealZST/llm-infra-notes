@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 278" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Timing of serialized transfer and layer-wise transfer</title>
   <desc id="desc">Serialized transfer starts after prefill ends. With layer-wise transfer, the KV cache of layer i can be sent while layer i+1 is computed; the transfer of the last layer still comes after prefill ends.</desc>
   <style>

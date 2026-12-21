@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 304" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Ordered by arithmetic intensity, RMSNorm lies left of the ridge point and the linear layer (n = 4096) right of it</title>
   <desc id="desc">RMSNorm, left of the ridge point, is memory-bound, which corresponds to the bandwidth wall; the linear layer with n = 4096, on the right, is compute-bound, which corresponds to the compute wall.</desc>
   <style>

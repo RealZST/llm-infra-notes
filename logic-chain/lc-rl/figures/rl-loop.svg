@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 184" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">RL 的一步：推理引擎 rollout，打分，训练引擎更新参数，再把新参数同步回推理引擎</title>
   <desc id="desc">rollout 大部分时间是 decode，受显存带宽限制；更新受算力限制；两个引擎之间每步同步一次参数。</desc>
   <style>

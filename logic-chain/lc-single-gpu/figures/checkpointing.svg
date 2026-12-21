@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 317" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">逐层重算缩短了中间结果的保留时间，层输入仍保留至反向</title>
   <desc id="desc">逐层重算前后，层输入的保留区间一样长，缩短的是中间结果的保留区间。</desc>
   <style>

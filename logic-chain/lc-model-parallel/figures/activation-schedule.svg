@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 364" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">第一段的前向、反向顺序与尚未释放的激活份数</title>
   <desc id="desc">同样是 4 段、16 个 micro-batch，1F1B 让第一段更早释放激活，峰值从 16 份降到 4 份。</desc>
   <style>

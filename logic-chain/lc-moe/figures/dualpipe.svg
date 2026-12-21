@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 290" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">不同 micro-batch 的前向 dispatch 与反向 MLP 重叠，反向 dispatch 与前向 MLP 重叠</title>
   <desc id="desc">前向的 MLP 等待自己的 dispatch 时，另一 micro-batch 正在计算反向 MLP。</desc>
   <style>

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 318" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">ZeRO-3 的常驻参数分片与按层取回的完整参数</title>
   <desc id="desc">ZeRO-3 的 1/N 只表示常驻份额，前向和反向之前各取回一次本层的完整参数，算完释放。</desc>
   <style>

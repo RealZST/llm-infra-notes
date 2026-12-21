@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 258" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Load-based dispatch sends the request to an instance without the cache, which prefills again; cache-aware routing sends it to the instance that holds the prefix</title>
   <desc id="desc">The KV cache of prefix P is on instance A. On instance B, P is prefilled again; on instance A only the part that misses is computed.</desc>
   <style>

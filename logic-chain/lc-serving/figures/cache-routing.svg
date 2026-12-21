@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 258" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">按负载分发时请求分到没有缓存的实例、重新 prefill，cache-aware 路由把它发到存有前缀的实例</title>
   <desc id="desc">前缀 P 的 KV cache 在实例 A。分到实例 B 要重新 prefill P；发到实例 A 只算未命中的部分。</desc>
   <style>

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 315" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">同一组 GPU 进入 TP 时收齐序列，离开 TP 时各自保留序列分片</title>
   <desc id="desc">SP 与 TP 使用同一组 GPU，每个 GPU 在 SP 区域只存 1/t 的序列，进入 TP 区域时收齐完整序列。</desc>
   <style>

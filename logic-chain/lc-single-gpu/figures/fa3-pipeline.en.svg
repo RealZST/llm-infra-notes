@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 282" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">In FlashAttention-2, loads, matmuls and exponentials run one after another; in FlashAttention-3 the three run at the same time</title>
   <desc id="desc">Top: the Tensor Cores work only during matmuls. Bottom: a producer loads data with TMA while two staggered consumers alternate matmuls and exponentials, so the Tensor Cores are always busy.</desc>
   <style>

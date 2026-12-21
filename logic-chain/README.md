@@ -8,9 +8,9 @@ System optimization for LLM training and inference addresses three bottlenecks: 
 
 | Wall | Cost | Unit | H100 |
 |---|---|---|---|
-| 🟧 Memory wall | **Data Placement**: where data is stored and how much memory it takes | `Bytes` | 80 GB |
-| 🟩 Compute wall | **Data Calculation**: the floating-point operations run on the data | `FLOP/s` | BF16: 989 TFLOP/s |
-| 🟦 Bandwidth wall | **Data Movement**: memory access (between HBM and SRAM) and communication (between GPUs, between nodes) | `Bytes/s` | HBM 3.35 TB/s, NVLink 450 GB/s; inter-node network 50 GB/s (one 400 Gb/s NIC per GPU) |
+| 🟧&nbsp;Memory&nbsp;wall | **Data Placement**: where data is stored and how much memory it takes | `Bytes` | 80 GB |
+| 🟩&nbsp;Compute&nbsp;wall | **Data Calculation**: the floating-point operations run on the data | `FLOP/s` | BF16: 989 TFLOP/s |
+| 🟦&nbsp;Bandwidth&nbsp;wall | **Data Movement**: memory access (between HBM and SRAM) and communication (between GPUs, between nodes) | `Bytes/s` | HBM 3.35 TB/s, NVLink 450 GB/s; inter-node network 50 GB/s (one 400 Gb/s NIC per GPU) |
 
 The hardware origin of the three walls and the parameter and compute counts of the model are in <a href="lc-background/README.md">Background: GPU and Transformer</a>. The tables below have 7 modules, one chapter each; click the technique in a row to open that step in its chapter, which gives the derivation and the references.
 

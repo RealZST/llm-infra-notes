@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 314" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">负载不均衡时其他 GPU 等待最忙的 GPU，均衡时各 GPU 同时算完</title>
   <desc id="desc">GPU 1 收到的 token 是平均值的 2 倍时，这一层 expert 部分的时间约为均衡时的 2 倍。</desc>
   <style>

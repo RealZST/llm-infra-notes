@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 342" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">标准实现和 FlashAttention 跨越片上与显存边界的读写路径</title>
   <desc id="desc">沿蓝色箭头看，分块后 S 和 P 不再跨越虚线，O 仍需读回并更新。</desc>
   <style>

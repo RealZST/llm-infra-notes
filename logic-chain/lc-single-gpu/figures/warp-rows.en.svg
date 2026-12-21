@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 454" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">FlashAttention has fewer thread blocks than SMs and its warps compute one row together; FlashAttention-2 gives every SM work and each warp different Q rows</title>
   <desc id="desc">Top: some SMs are idle and warps synchronize through shared memory. Bottom: all SMs compute and warps do not synchronize.</desc>
   <style>

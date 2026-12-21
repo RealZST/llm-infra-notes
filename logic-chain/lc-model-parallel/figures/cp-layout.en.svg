@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 383" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Data layout of Ring Attention, Ulysses and all-gather in long-sequence attention</title>
   <desc id="desc">Passing around the ring and all-gather both leave Q in place; with Ulysses, GPU A instead holds part of the heads for the full sequence.</desc>
   <style>

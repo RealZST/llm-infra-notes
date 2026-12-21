@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 315" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">The same GPUs gather the full sequence on entering TP and each keep a sequence shard on leaving TP</title>
   <desc id="desc">SP and TP use the same GPUs. In the SP region each GPU stores only 1/t of the sequence; on entering the TP region it gathers the full sequence.</desc>
   <style>

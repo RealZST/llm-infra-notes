@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 264" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">KV cache is evicted from GPU memory to CPU memory and SSD, and fetched back over PCIe or the inter-node network on a hit</title>
   <desc id="desc">KV cache is evicted tier by tier to CPU memory and SSD; on a hit it is fetched along the blue arrows, and the links on that path set the time added to TTFT.</desc>
   <style>

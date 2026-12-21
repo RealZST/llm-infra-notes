@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 152" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">A request queues, prefill processes the whole input at once, and decode generates tokens one by one; TTFT includes queuing and prefill</title>
   <desc id="desc">Prefill is limited by compute; each decode step reads the weights and the KV cache once and is limited by memory bandwidth.</desc>
   <style>

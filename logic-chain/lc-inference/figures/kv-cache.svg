@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 228" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">第 t 步不存 K、V 时重算全部位置，有 KV cache 时只算新 token</title>
   <desc id="desc">KV cache 保存前文各位置的 K、V，每步只计算新 token 并读取已存的 K、V。</desc>
   <style>

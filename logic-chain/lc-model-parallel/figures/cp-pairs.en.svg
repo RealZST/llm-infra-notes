@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 308" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">With c = 4, the 8 chunks of the sequence are paired front to back along the diagonal of the causal mask</title>
   <desc id="desc">The two highlighted chunks are chunk i and chunk 2c−1−i. Giving both to the same GPU lets the compute of the early and the late chunk complement each other.</desc>
   <style>

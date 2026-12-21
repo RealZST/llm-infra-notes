@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 309" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">训练侧 rank 0 汇集广播和按两侧分片交叉写入的对比</title>
   <desc id="desc">汇集后广播时，全部参数经过训练侧 rank 0 的一块网卡，按传输表写入时，各训练 GPU 的网卡同时传输。</desc>
   <style>

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 199" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">第一个桶的 all-reduce 与反向重叠，包含第一层梯度的桶最后发出</title>
   <desc id="desc">图中第一个桶收齐靠后几层的梯度就能发出，含第一层梯度的桶要等反向结束才就绪。</desc>
   <style>

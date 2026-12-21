@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 278" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">整段传输与逐层传输的时间关系</title>
   <desc id="desc">整段传输从 prefill 结束后开始。逐层传输时，第 i 层的 KV cache 可在第 i+1 层计算时传出，最后一层的传输仍在 prefill 结束之后。</desc>
   <style>

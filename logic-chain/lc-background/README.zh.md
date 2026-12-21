@@ -10,7 +10,7 @@
 
 运算与搬运由不同的电路执行，各有上限：运算单元决定算力墙，HBM 的容量决定显存墙，HBM 接口、NVLink、PCIe 与网卡决定带宽墙。
 
-<img src="figures/gpu-walls.svg" alt="LSU 与 TMA 的路径经 L2 汇入 HBM 接口，NVLink 连接其他 GPU，PCIe 分别通向主机和网卡。" width="440">
+<p align="center"><img src="figures/gpu-walls.svg" alt="LSU 与 TMA 的路径经 L2 汇入 HBM 接口，NVLink 连接其他 GPU，PCIe 分别通向主机和网卡。" width="440"></p>
 
 > SM 与 HBM 之间的数据经 L2 汇入同一个 3.35 TB/s 接口<sup>[<a href="#ref-1">1</a>, <a href="#ref-2">2</a>]</sup>，图中规格取自 H100 SXM，网卡按每个 GPU 一块 400 Gb/s 计算。
 
@@ -54,7 +54,7 @@ NVIDIA 规格表中 Tensor Core 的数值按结构化稀疏给出<sup>[<a href="
 
 搬运时间等于字节数 ÷ 实际带宽，各级链路的带宽逐级相差约一个数量级：HBM 是 NVLink 的约 7 倍，NVLink 是跨节点网络的 9 倍，HBM 是跨节点网络的约 67 倍；芯片内 shared memory 约为 HBM 的 10 倍（A100 上约 19 TB/s）<sup>[<a href="#ref-14">14</a>]</sup>，算子融合和 FlashAttention 把中间结果留在这一级。H100 节点中 NVLink 连接 8 个 GPU，Blackwell 一代的 NVL72 把 72 个 GPU 连在同一个 NVLink 域内<sup>[<a href="#ref-10">10</a>]</sup>。
 
-<img src="figures/node-links.svg" alt="节点内 GPU 通过 NVLink 互连，每个 GPU 的 PCIe 分别通向主机和网卡" width="440">
+<p align="center"><img src="figures/node-links.svg" alt="节点内 GPU 通过 NVLink 互连，每个 GPU 的 PCIe 分别通向主机和网卡" width="440"></p>
 
 > 节点内 GPU 之间走 NVLink，与主机内存或其他节点交换数据都要经过 GPU 的 PCIe。
 
@@ -71,7 +71,7 @@ HBM 按读写合计；NVLink、PCIe 按单向计，规格表的 900 GB/s、128 G
 
 一个 kernel 做 $`W`$ FLOP，按每个数只读写一次计，读写显存 $`Q`$ 字节，arithmetic intensity $`I = W/Q`$。时间的下界是 $`W/F`$ 与 $`Q/B`$ 中的较大者（$`F`$：峰值算力，$`B`$：显存带宽）：$`I`$ 低于 $`F/B`$ 时后者大，称 memory-bound（带宽墙）；高于时称 compute-bound（算力墙）。H100（BF16）的 ridge point $`F/B`$ 是 989 TFLOP/s ÷ 3.35 TB/s ≈ 295 FLOP/byte。推导与实测见<a href="https://realzst.github.io/notes/roofline/zh/">《Roofline 模型》</a>。本书的带宽墙和算力墙分别对应 roofline 中的 memory-bound 和 compute-bound；带宽墙还包括 GPU 之间和节点之间的链路。
 
-<img src="figures/roofline.svg" alt="按 arithmetic intensity 排列，RMSNorm 在 ridge point 左侧，线性层（n = 4096）在右侧" width="440">
+<p align="center"><img src="figures/roofline.svg" alt="按 arithmetic intensity 排列，RMSNorm 在 ridge point 左侧，线性层（n = 4096）在右侧" width="440"></p>
 
 > ridge point 左侧的 RMSNorm 是 memory-bound，对应带宽墙；右侧 n = 4096 的线性层是 compute-bound，对应算力墙。
 
@@ -131,7 +131,7 @@ HBM 按读写合计；NVLink、PCIe 按单向计，规格表的 900 GB/s、128 G
 - 输出投影每个 token 前向 $`2dV`$ FLOP；logits 有 token 数 × $`V`$ 个数，Llama 3 8B 一条 8192 token 的序列在 FP32 中约 4.2 GB。
 - Llama 3 的词表从 32K 换成 128K 后，英文样本中每个 token 平均从 3.17 个字符增至 3.94 个<sup>[<a href="#ref-25">25</a>, <a href="#ref-27">27</a>]</sup>，同样文本的 token 数约减少 20%，输出投影的参数和运算则随 $`V`$ 增加。
 
-<img src="figures/transformer-block.svg" alt="token 经 embedding、L 层和输出投影得到 logits，每层有 attention 与 FFN 两个子层" width="440">
+<p align="center"><img src="figures/transformer-block.svg" alt="token 经 embedding、L 层和输出投影得到 logits，每层有 attention 与 FFN 两个子层" width="440"></p>
 
 > 每层的两个子层前各有一处归一化，各有一条残差；标准 MHA、FFN 中间宽度 4d 时，参数集中在 attention 的 4d² 与 FFN 的 8d²。绿色的矩阵乘受算力限制，蓝色的逐元素运算和查表受显存带宽限制。
 
@@ -209,7 +209,7 @@ Llama 2 7B 每步读 13.5 GB 权重，H100 上每步至少约 4 ms，batch 为 1
 - TTFT 是从请求到达到输出第一个 token 的时间，包含排队和 prefill。
 - 对延迟的要求称为 SLO；DistServe 把满足 SLO 的请求比例达到目标时每个 GPU 能承受的最大请求速率称为 goodput<sup>[<a href="#ref-41">41</a>]</sup>。
 
-<img src="figures/phases.svg" alt="一个请求先排队，prefill 一次算完整段输入，decode 逐个生成 token；TTFT 包含排队和 prefill" width="440">
+<p align="center"><img src="figures/phases.svg" alt="一个请求先排队，prefill 一次算完整段输入，decode 逐个生成 token；TTFT 包含排队和 prefill" width="440"></p>
 
 > prefill 一次算完整段输入，受算力限制（绿色）；decode 每步只生成 1 个 token，却要读一遍权重和 KV cache，受显存带宽限制（蓝色）。
 

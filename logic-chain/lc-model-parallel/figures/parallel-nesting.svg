@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 244" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Llama 3 8K 阶段的 16384 个 GPU 按 TP、PP、DP 由内到外分组</title>
   <desc id="desc">节点内 8 个 GPU 做 TP，16 段 PP 组成一个副本，128 个副本做 DP；只有 TP 的通信在 NVLink 上。</desc>
   <style>

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 226" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">In a batch of rollouts most responses finish early, the longest response sets the batch time, and GPUs are underused in the long tail</title>
   <desc id="desc">To the right of the dashed line only a few requests are still generating, and most of the GPU compute is idle.</desc>
   <style>

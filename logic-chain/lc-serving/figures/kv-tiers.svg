@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 264" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">KV cache 从显存淘汰到 CPU 内存和 SSD，命中时经 PCIe 或跨节点网络取回</title>
   <desc id="desc">KV cache 依次淘汰到 CPU 内存和 SSD，命中时沿蓝色箭头取回，取回经过的链路决定它加在 TTFT 上的时间。</desc>
   <style>

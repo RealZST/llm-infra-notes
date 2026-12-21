@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 152" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">一个请求先排队，prefill 一次算完整段输入，decode 逐个生成 token；TTFT 包含排队和 prefill</title>
   <desc id="desc">prefill 受算力限制，decode 每步读一遍权重和 KV cache、受显存带宽限制。</desc>
   <style>

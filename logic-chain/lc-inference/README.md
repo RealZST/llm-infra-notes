@@ -19,7 +19,7 @@ To generate each token, attention needs the K and V of all earlier positions, an
 
 - **KV cache**: The K and V of every layer are stored, so each request feeds only 1 new token per step. With a context of 4096 tokens, the KV cache of one Llama 2 7B request is about 2.1 GB. *Cost: memory that grows with length, 512 KiB per token for Llama 2 7B.*
 
-<img src="figures/kv-cache.en.svg" alt="At step t all positions are recomputed without stored K and V; with the KV cache only the new token is computed" width="440">
+<p align="center"><img src="figures/kv-cache.en.svg" alt="At step t all positions are recomputed without stored K and V; with the KV cache only the new token is computed" width="440"></p>
 
 > The KV cache stores the K and V of earlier positions, so each step computes only the new token and reads the stored K and V.
 
@@ -39,7 +39,7 @@ In decode, a linear layer does 2 FLOP (one multiply-add) for every 2 bytes of BF
 
 - **Continuous batching**: Several requests are computed together and share one read of the weights. At every step, Orca lets finished requests leave and fills the freed slots with queued requests; attention is computed per request, and the other operations are batched<sup>[<a href="#ref-9">9</a>]</sup>. On GPT-3 175B, its throughput at the same latency is 36.9 times that of FasterTransformer<sup>[<a href="#ref-9">9</a>]</sup>.
 
-<img src="figures/continuous-batch.en.svg" alt="A leaves at the end of the current step; C joins in the next step and is batched with B" width="440">
+<p align="center"><img src="figures/continuous-batch.en.svg" alt="A leaves at the end of the current step; C joins in the next step and is batched with B" width="440"></p>
 
 > After request A finishes, the queued request C joins in the next step and shares one weight read with B, without waiting for B to finish generating.
 
@@ -53,7 +53,7 @@ For Llama 2 7B with a context of 4096 tokens, the KV cache of one full-length re
 
 **PagedAttention**: The KV cache is allocated in fixed-size blocks (16 tokens per block by default). Blocks need not be contiguous in GPU memory; a block table maps them, and waste is limited to the last block<sup>[<a href="#ref-10">10</a>]</sup>. In the vLLM paper, useful data takes about 96% of the KV cache space, against about 20% to 38% in earlier systems<sup>[<a href="#ref-10">10</a>]</sup>.
 
-<img src="figures/kv-blocks.en.svg" alt="The block tables of sequences A and B point to the same prefix block; their last blocks are scattered in GPU memory" width="440">
+<p align="center"><img src="figures/kv-blocks.en.svg" alt="The block tables of sequences A and B point to the same prefix block; their last blocks are scattered in GPU memory" width="440"></p>
 
 > The block tables of PagedAttention let two sequences share one physical prefix block; unused space inside blocks appears only in the last block of each sequence.
 

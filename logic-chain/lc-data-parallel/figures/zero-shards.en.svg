@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 318" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">Resident parameter shards of ZeRO-3 and the full parameters fetched layer by layer</title>
   <desc id="desc">The 1/N of ZeRO-3 is only the resident share: the full parameters of a layer are fetched once before the forward pass and once before the backward pass, and freed after the computation.</desc>
   <style>

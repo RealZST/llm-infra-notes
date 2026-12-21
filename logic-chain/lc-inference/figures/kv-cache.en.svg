@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 228" role="img" aria-labelledby="title desc">
+  <rect width="100%" height="100%" fill="#fff" rx="6"/>
   <title id="title">At step t, all positions are recomputed without stored K and V; with the KV cache only the new token is computed</title>
   <desc id="desc">The KV cache stores the K and V of earlier positions, so each step computes only the new token and reads the stored K and V.</desc>
   <style>

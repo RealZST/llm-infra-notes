@@ -39,7 +39,7 @@ dense 模型中每个 token 经过全部参数，矩阵乘的运算量与参数�
 
 - **EP**：一个 EP 组的 $`n`$ 个 GPU 各存 $`E/n`$ 个完整的 expert<sup>[<a href="#ref-3">3</a>]</sup>。dispatch 把 token 发到所选 expert 的 GPU，combine 发回输出。通信量随 token 数增长，与总参数无关。 *代价：每个 MoE 层前向、反向各 2 次 all-to-all。*
 
-<img src="figures/expert-routing.svg" alt="一个 token 经 dispatch 到所选 expert，输出经 combine 返回" width="440">
+<p align="center"><img src="figures/expert-routing.svg" alt="一个 token 经 dispatch 到所选 expert，输出经 combine 返回" width="440"></p>
 
 > EP 把完整的 expert 分放在不同 GPU 上，往返传输的是 token 和 expert 的输出。
 
@@ -58,7 +58,7 @@ dispatch 和 combine 经过节点之间 50 GB/s 的 InfiniBand（IB），节点�
 - **限制节点数**：router 按每个节点上最高的 2 个 expert 分数之和选出 4 个节点，再在其中选 top-8<sup>[<a href="#ref-1">1</a>]</sup>。token 经 IB 到每个目标节点只传一份，再经 NVLink 转发，跨节点最多 4 份。 *代价：expert 的选择范围变小。*
 - **FP8 dispatch**：up-projection 用 FP8 矩阵乘，输入要量化为 FP8，这一步移到 dispatch 之前，每个元素从 2 字节降到 1 字节<sup>[<a href="#ref-1">1</a>]</sup>。combine 保留 BF16。 *代价：数值误差。*
 
-<img src="figures/node-dispatch.svg" alt="跨节点 dispatch 按目标节点发送，再经 NVLink 转发到选中的 expert" width="440">
+<p align="center"><img src="figures/node-dispatch.svg" alt="跨节点 dispatch 按目标节点发送，再经 NVLink 转发到选中的 expert" width="440"></p>
 
 > 一个 token 选中的多个 expert 若在同一目标节点，只需经 IB 向该节点发送一份。
 
@@ -76,7 +76,7 @@ NVLink 约为 IB 的 3.2 倍，每个 token 在每个目标节点上平均选的
 
 - **DualPipe**：每个块分成 attention、dispatch、MLP、combine，不同 micro-batch 的前向块与反向块成对交错，一个通信时另一个计算<sup>[<a href="#ref-1">1</a>]</sup>。 *代价：参数存两份，20 个 SM 用于通信。*
 
-<img src="figures/dualpipe.svg" alt="不同 micro-batch 的前向 dispatch 与反向 MLP 重叠，反向 dispatch 与前向 MLP 重叠" width="440">
+<p align="center"><img src="figures/dualpipe.svg" alt="不同 micro-batch 的前向 dispatch 与反向 MLP 重叠，反向 dispatch 与前向 MLP 重叠" width="440"></p>
 
 > 前向的 MLP 等待自己的 dispatch 时，另一 micro-batch 正在计算反向 MLP。
 
@@ -94,7 +94,7 @@ NVLink 约为 IB 的 3.2 倍，每个 token 在每个目标节点上平均选的
 - **辅助损失**：训练目标中加一项 $`\alpha \cdot E \cdot \sum_i f_i P_i`$<sup>[<a href="#ref-4">4</a>]</sup>，分到 token 越多的 expert，router 给它的概率受到的惩罚越大，$`\alpha`$ 控制惩罚的强度。 *代价：梯度与语言建模目标冲突<sup>[<a href="#ref-5">5</a>]</sup>，$`\alpha`$ 过大时效果下降。*
 - **Auxiliary-loss-free 负载均衡**：每个 expert 的偏置只在选 top-k 时加到分数上，不进入损失<sup>[<a href="#ref-5">5</a>]</sup>。每步按整个 batch 统计负载，过载的减 $`\gamma`$，不足的加 $`\gamma`$。DeepSeek-V3 主要用它，不丢弃 token<sup>[<a href="#ref-1">1</a>]</sup>。 *代价：router 不完全按分数选 expert。*
 
-<img src="figures/expert-load.svg" alt="负载不均衡时其他 GPU 等待最忙的 GPU，均衡时各 GPU 同时算完" width="440">
+<p align="center"><img src="figures/expert-load.svg" alt="负载不均衡时其他 GPU 等待最忙的 GPU，均衡时各 GPU 同时算完" width="440"></p>
 
 > GPU 1 收到的 token 是平均值的 2 倍时，其他 GPU 算完后等待，这一层 expert 部分的时间约为均衡时的 2 倍。
 
