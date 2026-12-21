@@ -7,7 +7,7 @@ Chapter 0 draws the whole path in one figure of 26 steps; chapters 1 to 8 give t
 | # | Chapter | Read | Figures |
 |---|---|---|---|
 | 0 | Overview: Three Walls and the Bottleneck Shift | [English](https://realzst.github.io/notes/logic-chain/) · [中文](https://realzst.github.io/notes/logic-chain/zh/) | |
-| 1 | Background: GPU and Transformer | [English](https://realzst.github.io/notes/lc-background/) · [中文](https://realzst.github.io/notes/lc-background/zh/) | [lc-background/](../lc-background/) (4) |
+| 1 | Background: GPU and Transformer | [English](https://realzst.github.io/notes/lc-background/) · [中文](https://realzst.github.io/notes/lc-background/zh/) | [lc-background/](../lc-background/) (5) |
 | 2 | One GPU: Activations, Precision and Kernels | [English](https://realzst.github.io/notes/lc-single-gpu/) · [中文](https://realzst.github.io/notes/lc-single-gpu/zh/) | [lc-single-gpu/](../lc-single-gpu/) (4) |
 | 3 | Data Parallelism: DDP and ZeRO / FSDP | [English](https://realzst.github.io/notes/lc-data-parallel/) · [中文](https://realzst.github.io/notes/lc-data-parallel/zh/) | [lc-data-parallel/](../lc-data-parallel/) (3) |
 | 4 | Model Parallelism: TP, PP and Multi-Dimensional Parallelism | [English](https://realzst.github.io/notes/lc-model-parallel/) · [中文](https://realzst.github.io/notes/lc-model-parallel/zh/) | [lc-model-parallel/](../lc-model-parallel/) (7) |
