@@ -1,10 +1,12 @@
 # llm-infra-notes
 
-Experiments and data behind the notes on [realzst.github.io/notes](https://realzst.github.io/notes/). Each folder belongs to one note and holds its benchmarks, the raw and processed measurements, the scripts that turn them into the note's numbers and figures, and the figures themselves, so every result can be checked against the data or re-run on other hardware.
+Experiments, data and figures behind the notes on [realzst.github.io/notes](https://realzst.github.io/notes/). A note built on measurements has a folder with its benchmarks, the raw and processed measurements, the scripts that turn them into the note's numbers and figures, and the figures themselves, so every result can be checked against the data or re-run on other hardware.
 
 | Note | Folder |
 |---|---|
-| The Roofline Model, Starting from Measured Data ([English](https://realzst.github.io/notes/roofline/) · [中文](https://realzst.github.io/notes/roofline/zh/)) | [roofline/](roofline/) |
+| The Roofline Model, Starting from Measured Data | [roofline/](roofline/) |
+| The Logic Chain of LLM Infra, chapters 0 to 8 | [logic-chain/](logic-chain/) |
+| Agent Risks and Guards: A Survey of Single Agents and Agent Teams | [agent-risks/](agent-risks/) |
 
 ## Layout
 
@@ -17,8 +19,10 @@ Experiments and data behind the notes on [realzst.github.io/notes](https://realz
   README.md    what each file is and how to reproduce it
 ```
 
+The logic chain and the agent survey quote published sources instead of measurements. Their folders show the result: `agent-risks/` holds the slides, and `logic-chain/` holds the figure of the whole bottleneck path with links to the nine chapters on the site.
+
 Measurements were taken on shared cluster GPUs and one local workstation. Host names, GPU UUIDs, job identifiers, paths and absolute timestamps were removed; GPU model, memory, SM count, L2 size and power limit are kept.
 
 ## License
 
-Code and data: MIT. Figures: CC BY 4.0.
+Code and data: MIT. Text and figures: CC BY 4.0.
