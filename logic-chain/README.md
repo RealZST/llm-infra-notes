@@ -12,15 +12,15 @@ System optimization for LLM training and inference addresses three bottlenecks: 
 | 🟩 Compute wall | **Data Calculation**: the floating-point operations run on the data | `FLOP/s` | BF16: 989 TFLOP/s |
 | 🟦 Bandwidth wall | **Data Movement**: memory access (between HBM and SRAM) and communication (between GPUs, between nodes) | `Bytes/s` | HBM 3.35 TB/s, NVLink 450 GB/s; inter-node network 50 GB/s (one 400 Gb/s NIC per GPU) |
 
-The hardware origin of the three walls and the parameter and compute counts of the model are in <a href="lc-background/README.md">Background: GPU and Transformer</a>. The figure has 7 modules, one chapter each; click a row to open that step in its chapter, which gives the derivation and the references.
+The hardware origin of the three walls and the parameter and compute counts of the model are in <a href="lc-background/README.md">Background: GPU and Transformer</a>. The tables below have 7 modules, one chapter each; click the technique in a row to open that step in its chapter, which gives the derivation and the references.
 
-> A row without a horizontal arrow keeps the bottleneck in the same column. The figure shows one typical path; the actual bottleneck depends on the model, the hardware and the load, and each chapter gives the condition for every move.
+> The tables show one typical path; the actual bottleneck depends on the model, the hardware and the load, and each chapter gives the condition for every move.
 
 ## Training<a id="training"></a>
 
 Goal: shorten training time. Constraint: the data on each GPU fits in memory.
 
-### [Chapter 2. One GPU](lc-single-gpu/README.md)<a id="m1"></a>
+### [Chapter 2. One GPU](lc-single-gpu/README.md)<a id="m1"></a><a id="single-gpu"></a>
 
 Inside one GPU: fit the data, then cut compute and memory-access time
 
@@ -30,7 +30,7 @@ Inside one GPU: fit the data, then cut compute and memory-access time
 | 2 | 🟩 Compute: FP32 matrix multiplies are slow | [Mixed precision](lc-single-gpu/README.md#fp16) | 🟦 Bandwidth: Matmuls are faster; memory bandwidth is not |
 | 3 | 🟦 Bandwidth: Repeated HBM reads and writes | [Operator fusion, FlashAttention](lc-single-gpu/README.md#fusion) | 🟩 Compute: With less traffic, one GPU is still too slow |
 
-### [Chapter 3. Data parallelism](lc-data-parallel/README.md)<a id="m2"></a>
+### [Chapter 3. Data parallelism](lc-data-parallel/README.md)<a id="m2"></a><a id="ddp"></a>
 
 Between replicas: synchronize gradients, shard the training state
 
@@ -40,7 +40,7 @@ Between replicas: synchronize gradients, shard the training state
 | 5 | 🟦 Bandwidth: GPUs wait for gradient sync | [Gradient bucketing and overlap](lc-data-parallel/README.md#bucket) | 🟧 Memory: Each GPU still holds the full training state |
 | 6 | 🟧 Memory: Training state does not fit | [ZeRO / FSDP](lc-data-parallel/README.md#zero1) | 🟦 Bandwidth: Fetch parameters, reduce gradients each step |
 
-### [Chapter 4. Model parallelism](lc-model-parallel/README.md)<a id="m3"></a>
+### [Chapter 4. Model parallelism](lc-model-parallel/README.md)<a id="m3"></a><a id="tp-sp"></a>
 
 One replica across GPUs: split within layers and across layers, and split long sequences
 
@@ -50,7 +50,7 @@ One replica across GPUs: split within layers and across layers, and split long s
 | 8 | 🟦 Bandwidth: Still too many replicas after TP | [PP, forming 3D parallelism](lc-model-parallel/README.md#pp) | 🟩 Compute: Pipeline stages wait in turn |
 | 9 | 🟩 Compute: Idle GPUs in the pipeline | [Interleaved, zero bubble](lc-model-parallel/README.md#interleaved) | 🟩 Compute: Each token still uses all parameters |
 
-### [Chapter 5. Sparse models](lc-moe/README.md)<a id="m4"></a>
+### [Chapter 5. Sparse models](lc-moe/README.md)<a id="m4"></a><a id="moe"></a>
 
 Model structure: each token uses only some experts, and experts are spread across GPUs
 
@@ -65,7 +65,7 @@ Model structure: each token uses only some experts, and experts are spread acros
 
 Goal: lower the latency of each request and raise the throughput of each GPU.
 
-### [Chapter 6. One instance](lc-inference/README.md)<a id="m5"></a>
+### [Chapter 6. One instance](lc-inference/README.md)<a id="m5"></a><a id="kv-cache"></a>
 
 Inside one instance: KV cache, batching and the bytes read per step
 
@@ -76,7 +76,7 @@ Inside one instance: KV cache, batching and the bytes read per step
 | 16 | 🟧 Memory: KV cache over-reserved | [PagedAttention](lc-inference/README.md#paged) | 🟦 Bandwidth: Larger batch, more KV cache read per step |
 | 17 | 🟦 Bandwidth: Too many bytes read per step | [Quantization, speculative decoding](lc-inference/README.md#per-step) | 🟩 Compute: Decode is faster; long prefill is not |
 
-### [Chapter 7. Serving cluster](lc-serving/README.md)<a id="m6"></a>
+### [Chapter 7. Serving cluster](lc-serving/README.md)<a id="m6"></a><a id="pd"></a>
 
 Several instances: separate prefill from decode; transfer, reuse and store KV cache
 
@@ -93,7 +93,7 @@ Several instances: separate prefill from decode; transfer, reuse and store KV ca
 
 Goal: shorten the time of one step. A step consists of rollout, scoring and update.
 
-### [Chapter 8. RL post-training](lc-rl/README.md)<a id="m7"></a>
+### [Chapter 8. RL post-training](lc-rl/README.md)<a id="m7"></a><a id="rl"></a>
 
 Between two engines: parameter sync, overlapping generation and update
 

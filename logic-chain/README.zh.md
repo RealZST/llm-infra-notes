@@ -12,15 +12,15 @@ LLM 训练和推理的系统优化围绕三类瓶颈展开：显存、算力和�
 | 🟩 算力墙 | **Data Calculation**：在数据上执行的浮点运算 | `FLOP/s` | BF16：989 TFLOP/s |
 | 🟦 带宽墙 | **Data Movement**：访存（HBM 与 SRAM 之间）与通信（GPU 之间、节点之间） | `Bytes/s` | HBM 3.35 TB/s，NVLink 450 GB/s；跨节点网络 50 GB/s（每个 GPU 一块 400 Gb/s 网卡） |
 
-三堵墙的硬件来源、模型各部分的参数量和运算量见<a href="lc-background/README.zh.md">《背景：GPU 与 Transformer》</a>。下图分 7 个模块，每个模块对应一章；点击任意一行，跳到该章中对应的一环，那里有推导和参考文献。
+三堵墙的硬件来源、模型各部分的参数量和运算量见<a href="lc-background/README.zh.md">《背景：GPU 与 Transformer》</a>。下面分 7 个模块，每个模块对应一章；点击任意一行的做法，跳到该章中对应的一环，那里有推导和参考文献。
 
-> 没有横向箭头的行，瓶颈仍在同一列。图中是一条典型路径，实际的瓶颈随模型、硬件和负载变化，每次转移的条件写在各章里。
+> 这里是一条典型路径，实际的瓶颈随模型、硬件和负载变化，每次转移的条件写在各章里。
 
 ## 训练<a id="training"></a>
 
 目标：缩短训练时间。约束：每个 GPU 上的数据放得下。
 
-### [第 2 章：单个 GPU](lc-single-gpu/README.zh.md)<a id="m1"></a>
+### [第 2 章：单个 GPU](lc-single-gpu/README.zh.md)<a id="m1"></a><a id="single-gpu"></a>
 
 一个 GPU 之内：先放得下，再减少运算和读写的时间
 
@@ -30,7 +30,7 @@ LLM 训练和推理的系统优化围绕三类瓶颈展开：显存、算力和�
 | 2 | 🟩 算力：FP32 矩阵乘慢 | [混合精度](lc-single-gpu/README.zh.md#fp16) | 🟦 带宽：矩阵乘变快，显存带宽没有变 |
 | 3 | 🟦 带宽：中间结果反复读写显存 | [算子融合、FlashAttention](lc-single-gpu/README.zh.md#fusion) | 🟩 算力：读写减少后，单个 GPU 仍不够快 |
 
-### [第 3 章：数据并行](lc-data-parallel/README.zh.md)<a id="m2"></a>
+### [第 3 章：数据并行](lc-data-parallel/README.zh.md)<a id="m2"></a><a id="ddp"></a>
 
 多个副本之间：同步梯度，分片存放训练状态
 
@@ -40,7 +40,7 @@ LLM 训练和推理的系统优化围绕三类瓶颈展开：显存、算力和�
 | 5 | 🟦 带宽：GPU 等待梯度同步 | [梯度分桶，与反向重叠](lc-data-parallel/README.zh.md#bucket) | 🟧 显存：每个 GPU 仍存完整的训练状态 |
 | 6 | 🟧 显存：训练状态放不下 | [ZeRO / FSDP](lc-data-parallel/README.zh.md#zero1) | 🟦 带宽：每步要取回参数、归约梯度 |
 
-### [第 4 章：模型并行](lc-model-parallel/README.zh.md)<a id="m3"></a>
+### [第 4 章：模型并行](lc-model-parallel/README.zh.md)<a id="m3"></a><a id="tp-sp"></a>
 
 一个副本跨多个 GPU：层内切分、层间分段，长序列再切分序列
 
@@ -50,7 +50,7 @@ LLM 训练和推理的系统优化围绕三类瓶颈展开：显存、算力和�
 | 8 | 🟦 带宽：TP 之后副本仍然太多 | [PP，组成 3D 并行](lc-model-parallel/README.zh.md#pp) | 🟩 算力：流水线各段依次等待 |
 | 9 | 🟩 算力：流水线中有 GPU 空闲 | [Interleaved、zero bubble](lc-model-parallel/README.zh.md#interleaved) | 🟩 算力：每个 token 仍要经过全部参数 |
 
-### [第 5 章：稀疏模型](lc-moe/README.zh.md)<a id="m4"></a>
+### [第 5 章：稀疏模型](lc-moe/README.zh.md)<a id="m4"></a><a id="moe"></a>
 
 模型结构：每个 token 只经过一部分 expert，expert 分到多个 GPU 上
 
@@ -65,7 +65,7 @@ LLM 训练和推理的系统优化围绕三类瓶颈展开：显存、算力和�
 
 目标：降低每个请求的延迟，提高每个 GPU 的吞吐。
 
-### [第 6 章：单个实例](lc-inference/README.zh.md)<a id="m5"></a>
+### [第 6 章：单个实例](lc-inference/README.zh.md)<a id="m5"></a><a id="kv-cache"></a>
 
 一个实例之内：KV cache、batch 与每步读取的字节
 
@@ -76,7 +76,7 @@ LLM 训练和推理的系统优化围绕三类瓶颈展开：显存、算力和�
 | 16 | 🟧 显存：KV cache 预留过多 | [PagedAttention](lc-inference/README.zh.md#paged) | 🟦 带宽：batch 加大，每步读的 KV cache 变多 |
 | 17 | 🟦 带宽：每步要读的字节多 | [量化、speculative decoding](lc-inference/README.zh.md#per-step) | 🟩 算力：decode 变快，长 prefill 没有变快 |
 
-### [第 7 章：推理集群](lc-serving/README.zh.md)<a id="m6"></a>
+### [第 7 章：推理集群](lc-serving/README.zh.md)<a id="m6"></a><a id="pd"></a>
 
 多个实例：分开 prefill 与 decode，传输、复用和存放 KV cache
 
@@ -93,7 +93,7 @@ LLM 训练和推理的系统优化围绕三类瓶颈展开：显存、算力和�
 
 目标：缩短一步的时间。一步包含 rollout、打分和更新。
 
-### [第 8 章：RL post-training](lc-rl/README.zh.md)<a id="m7"></a>
+### [第 8 章：RL post-training](lc-rl/README.zh.md)<a id="m7"></a><a id="rl"></a>
 
 两个引擎之间：参数同步，生成与更新的重叠
 
