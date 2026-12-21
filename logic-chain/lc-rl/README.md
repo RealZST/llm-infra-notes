@@ -2,7 +2,7 @@
 
 Once rollout and update in RL post-training are assigned to an inference engine and a training engine, the bottleneck appears, one after another, in parameter sync, in the two GPU groups taking turns to idle, in the long tail of rollout and in waiting for environments during multi-turn rollout; on-policy distillation reduces the number of steps needed to reach the same result.
 
-Read the chapter: [English](https://realzst.github.io/notes/lc-rl/) · [中文](https://realzst.github.io/notes/lc-rl/zh/). It is chapter 8 of [The Logic Chain of LLM Infra](../logic-chain/).
+Read the chapter: [English](https://realzst.github.io/notes/lc-rl/) · [中文](https://realzst.github.io/notes/lc-rl/zh/). It is chapter 8 of [The Logic Chain of LLM Infra](../).
 
 ## Figures
 

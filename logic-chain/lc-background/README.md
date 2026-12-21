@@ -2,7 +2,7 @@
 
 Background for the 7 chapters that follow: which parts of the H100 hardware determine its memory, its compute and the bandwidth of each link; roofline and the overlap of computation and data movement; the parameters, computation and KV cache of each part of the Transformer; and the terms for prefill, decode and RL post-training.
 
-Read the chapter: [English](https://realzst.github.io/notes/lc-background/) · [中文](https://realzst.github.io/notes/lc-background/zh/). It is chapter 1 of [The Logic Chain of LLM Infra](../logic-chain/).
+Read the chapter: [English](https://realzst.github.io/notes/lc-background/) · [中文](https://realzst.github.io/notes/lc-background/zh/). It is chapter 1 of [The Logic Chain of LLM Infra](../).
 
 ## Figures
 

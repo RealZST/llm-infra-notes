@@ -2,7 +2,7 @@
 
 Once single-GPU compute is at its limit, DDP has multiple replicas process different data, and gradient bucketing overlaps synchronization with the backward pass. With each GPU still holding the full training state, ZeRO shards optimizer states, gradients and parameters in turn, and FSDP uses prefetching to overlap parameter fetches with computation; as the number of replicas grows, inter-node communication exceeds computation.
 
-Read the chapter: [English](https://realzst.github.io/notes/lc-data-parallel/) · [中文](https://realzst.github.io/notes/lc-data-parallel/zh/). It is chapter 3 of [The Logic Chain of LLM Infra](../logic-chain/).
+Read the chapter: [English](https://realzst.github.io/notes/lc-data-parallel/) · [中文](https://realzst.github.io/notes/lc-data-parallel/zh/). It is chapter 3 of [The Logic Chain of LLM Infra](../).
 
 ## Figures
 

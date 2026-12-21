@@ -2,7 +2,7 @@
 
 Once prefill and decode run on two groups of GPUs, the bottleneck falls in turn on the inter-node transfer of the KV cache, the repeated prefill of identical prefixes, the memory capacity for the KV cache of prefixes and the time to fetch KV cache; the P/D ratio and early rejection handle the load of the two groups. For MoE models, decode uses large-scale EP so that the tokens of many GPUs share the expert weights, DP attention removes the duplicated KV cache, and AFD splits attention and experts into two pools.
 
-Read the chapter: [English](https://realzst.github.io/notes/lc-serving/) · [中文](https://realzst.github.io/notes/lc-serving/zh/). It is chapter 7 of [The Logic Chain of LLM Infra](../logic-chain/).
+Read the chapter: [English](https://realzst.github.io/notes/lc-serving/) · [中文](https://realzst.github.io/notes/lc-serving/zh/). It is chapter 7 of [The Logic Chain of LLM Infra](../).
 
 ## Figures
 

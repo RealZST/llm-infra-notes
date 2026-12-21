@@ -2,7 +2,7 @@
 
 Within one GPU, activation checkpointing and gradient accumulation make activations fit, mixed precision moves matrix multiplication to Tensor Cores, operator fusion and FlashAttention reduce memory reads and writes, and FlashAttention-2 and -3 raise the compute utilization of the attention kernel.
 
-Read the chapter: [English](https://realzst.github.io/notes/lc-single-gpu/) · [中文](https://realzst.github.io/notes/lc-single-gpu/zh/). It is chapter 2 of [The Logic Chain of LLM Infra](../logic-chain/).
+Read the chapter: [English](https://realzst.github.io/notes/lc-single-gpu/) · [中文](https://realzst.github.io/notes/lc-single-gpu/zh/). It is chapter 2 of [The Logic Chain of LLM Infra](../).
 
 ## Figures
 

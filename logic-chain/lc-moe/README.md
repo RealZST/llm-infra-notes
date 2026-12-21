@@ -2,7 +2,7 @@
 
 MoE lets each token pass through only part of the parameters. The experts that then no longer fit are spread over several GPUs by EP; the cross-node all-to-all is handled by node-limited routing, FP8 dispatch and DualPipe; the last step is expert load balancing.
 
-Read the chapter: [English](https://realzst.github.io/notes/lc-moe/) · [中文](https://realzst.github.io/notes/lc-moe/zh/). It is chapter 5 of [The Logic Chain of LLM Infra](../logic-chain/).
+Read the chapter: [English](https://realzst.github.io/notes/lc-moe/) · [中文](https://realzst.github.io/notes/lc-moe/zh/). It is chapter 5 of [The Logic Chain of LLM Infra](../).
 
 ## Figures
 

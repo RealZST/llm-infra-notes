@@ -2,7 +2,7 @@
 
 Within one instance, once the KV cache removes the per-step recomputation of the context, the decode bottleneck falls in turn on the memory bandwidth for reading weights, the memory capacity for the KV cache and the bytes read per step, addressed by continuous batching, by PagedAttention and GQA / MLA, and by quantization and speculative decoding. Once decode is faster, long prefills occupy the compute.
 
-Read the chapter: [English](https://realzst.github.io/notes/lc-inference/) · [中文](https://realzst.github.io/notes/lc-inference/zh/). It is chapter 6 of [The Logic Chain of LLM Infra](../logic-chain/).
+Read the chapter: [English](https://realzst.github.io/notes/lc-inference/) · [中文](https://realzst.github.io/notes/lc-inference/zh/). It is chapter 6 of [The Logic Chain of LLM Infra](../).
 
 ## Figures
 

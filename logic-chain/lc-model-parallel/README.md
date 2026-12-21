@@ -2,7 +2,7 @@
 
 Once data parallelism reaches its limit on replicas, TP splits the matrix multiplications within a layer and SP splits the activations outside TP. PP splits the layers into stages across nodes, and micro-batches, 1F1B, interleaved 1F1B and zero bubble deal with its idle time and activations. CP splits 128K-token sequences along the sequence dimension. TP, CP, PP and DP each have a limit, and their product forms multi-dimensional parallelism.
 
-Read the chapter: [English](https://realzst.github.io/notes/lc-model-parallel/) · [中文](https://realzst.github.io/notes/lc-model-parallel/zh/). It is chapter 4 of [The Logic Chain of LLM Infra](../logic-chain/).
+Read the chapter: [English](https://realzst.github.io/notes/lc-model-parallel/) · [中文](https://realzst.github.io/notes/lc-model-parallel/zh/). It is chapter 4 of [The Logic Chain of LLM Infra](../).
 
 ## Figures
 
