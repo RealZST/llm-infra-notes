@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 251" role="img" aria-labelledby="title desc">
+  <title id="title">The attention pool keeps the KV cache of each request; the expert pool gathers tokens from different instances</title>
+  <desc id="desc">Tokens from two instances go to the expert pool. The orange KV cache stays in the attention pool and still limits the number of concurrent requests.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <rect class="box" x="4" y="4" width="352" height="98" rx="3"/>
+  <text x="180" y="26" class="head">Attention pool</text>
+  <rect class="store" x="15" y="37" width="149" height="26" rx="3"/>
+  <text x="89.5" y="55.3">Instance A</text>
+  <rect class="mem" x="15" y="65" width="149" height="27" rx="3"/>
+  <text x="89.5" y="83.8">KV cache</text>
+  <rect class="store" x="196" y="37" width="149" height="26" rx="3"/>
+  <text x="270.5" y="55.3">Instance B</text>
+  <rect class="mem" x="196" y="65" width="149" height="27" rx="3"/>
+  <text x="270.5" y="83.8">KV cache</text>
+  <path class="line" d="M89.5 102v21h181v-21" />
+  <path class="line" d="M152 123v50" marker-end="url(#tip)"/>
+  <path class="line" d="M208 175v-49" marker-end="url(#tip)"/>
+  <text x="109" y="151" class="blue">Tokens</text>
+  <text x="251" y="151" class="blue">Output</text>
+  <rect class="box" x="4" y="175" width="352" height="72" rx="3"/>
+  <text x="180" y="197" class="head">Expert pool</text>
+  <rect class="calc" x="40" y="208" width="103" height="30" rx="3"/>
+  <text x="91.5" y="228.3">Expert</text>
+  <text x="180" y="228">…</text>
+  <rect class="calc" x="217" y="208" width="103" height="30" rx="3"/>
+  <text x="268.5" y="228.3">Expert</text>
+</svg>

@@ -1,0 +1,13 @@
+slug: lc-background
+book: logic-chain
+chapter: 1
+date: 2026-12-15
+zh:
+  title: "背景：GPU 与 Transformer"
+  summary: "后面 7 章用到的背景：H100 的显存、算力与各条链路的带宽由哪部分硬件决定，roofline 与计算、搬运的重叠，Transformer 各部分的参数、运算与 KV cache，以及 prefill、decode 与 RL post-training 的术语。"
+en:
+  title: "Background: GPU and Transformer"
+  summary: "Background for the 7 chapters that follow: which parts of the H100 hardware determine its memory, its compute and the bandwidth of each link; roofline and the overlap of computation and data movement; the parameters, computation and KV cache of each part of the Transformer; and the terms for prefill, decode and RL post-training."
+# post.zh.md is generated: edit chain.zh.yml, then run scripts/build-chain.py.
+wide: true
+wide_figures: []

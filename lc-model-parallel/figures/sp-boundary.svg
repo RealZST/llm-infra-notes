@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 315" role="img" aria-labelledby="title desc">
+  <title id="title">同一组 GPU 进入 TP 时收齐序列，离开 TP 时各自保留序列分片</title>
+  <desc id="desc">SP 与 TP 使用同一组 GPU，每个 GPU 在 SP 区域只存 1/t 的序列，进入 TP 区域时收齐完整序列。</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .dark { fill: #88837b55; stroke: #736e66 }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="225" y="23">按序列切分</text>
+  <rect class="box" x="103" y="41" width="244" height="38" rx="0"/>
+  <rect class="mem" x="103" y="41" width="68" height="38" rx="0"/>
+  <rect class="mem" x="279" y="41" width="68" height="38" rx="0"/>
+  <text x="137" y="66">A</text>
+  <text x="225" y="66">…</text>
+  <text x="313" y="66">B</text>
+  <rect class="box" x="103" y="268" width="244" height="38" rx="0"/>
+  <rect class="mem" x="103" y="268" width="68" height="38" rx="0"/>
+  <rect class="mem" x="279" y="268" width="68" height="38" rx="0"/>
+  <text x="137" y="293">A</text>
+  <text x="225" y="293">…</text>
+  <text x="313" y="293">B</text>
+  <text x="48" y="48" class="head">SP</text>
+  <text x="48" y="71">LayerNorm</text>
+  <path class="line" d="M225 79v45" marker-end="url(#tip)"/>
+  <text x="159" y="107" class="blue">all-gather</text>
+  <rect class="mem" x="103" y="126" width="244" height="95" rx="3"/>
+  <text x="225" y="149">完整序列</text>
+  <text x="48" y="166" class="head">TP</text>
+  <text x="48" y="190">FFN</text>
+  <rect class="dark" x="110" y="161" width="98" height="30" rx="3"/>
+  <text x="159" y="181.3">FFN 分片 A</text>
+  <text x="225" y="183">…</text>
+  <rect class="store" x="242" y="161" width="98" height="30" rx="3"/>
+  <text x="291" y="181.3">FFN 分片 B</text>
+  <text x="225" y="212">各 GPU 的部分和</text>
+  <path class="line" d="M225 221v45" marker-end="url(#tip)"/>
+  <text x="148" y="249" class="blue">reduce-scatter</text>
+  <text x="48" y="277" class="head">SP</text>
+  <text x="48" y="300">Dropout</text>
+</svg>

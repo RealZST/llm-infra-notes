@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 383" role="img" aria-labelledby="title desc">
+  <title id="title">Ring Attention、Ulysses 与 all-gather 在长序列 attention 中的数据布局</title>
+  <desc id="desc">沿环传递和 all-gather 都让 Q 留在原处，Ulysses 则让 GPU A 改为持有完整序列的一部分 head。</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .dark { fill: #88837b55; stroke: #736e66 }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="79" y="20" class="head">Ring Attention</text>
+  <text x="180" y="47">边传下一块 K、V，边算这一块</text>
+  <rect class="store" x="6" y="61" width="96" height="30" rx="3"/>
+  <text x="54" y="81.3">本地 Q</text>
+  <rect class="store" x="132" y="61" width="96" height="30" rx="3"/>
+  <text x="180" y="81.3">本地 Q</text>
+  <rect class="store" x="258" y="61" width="96" height="30" rx="3"/>
+  <text x="306" y="81.3">本地 Q</text>
+  <path class="line" d="M102 76h28" marker-end="url(#tip)"/>
+  <path class="line" d="M228 76h28" marker-end="url(#tip)"/>
+  <path class="line" d="M306 91v14H54V93" marker-end="url(#tip)"/>
+  <text x="95" y="145" class="head">DeepSpeed-Ulysses</text>
+  <text x="269" y="145">A 表示同一 GPU</text>
+  <text x="63" y="177">head →</text>
+  <text x="297" y="177">head →</text>
+  <rect class="box" x="24" y="188" width="89" height="73" rx="0"/>
+  <rect class="dark" x="24" y="188" width="89" height="25" rx="0"/>
+  <rect class="box" x="247" y="188" width="89" height="73" rx="0"/>
+  <rect class="dark" x="247" y="188" width="30" height="73" rx="0"/>
+  <text x="68" y="206">A</text>
+  <text x="262" y="230">A</text>
+  <text x="12" y="209">序</text>
+  <text x="12" y="226">列</text>
+  <text x="12" y="248">↓</text>
+  <text x="348" y="209">序</text>
+  <text x="348" y="226">列</text>
+  <text x="348" y="248">↓</text>
+  <path class="line" d="M118 212h123" marker-end="url(#tip)"/>
+  <path class="line" d="M242 252H119" marker-end="url(#tip)"/>
+  <text x="180" y="204" class="blue">all-to-all</text>
+  <text x="180" y="243" class="blue">all-to-all 换回</text>
+  <text x="68" y="284">按序列切</text>
+  <text x="294" y="284">按 head 切</text>
+  <text x="89" y="320" class="blue">all-gather K、V</text>
+  <text x="258" y="320">收齐后再算</text>
+  <rect class="store" x="5" y="337" width="89" height="30" rx="3"/>
+  <text x="49.5" y="357.3">本地 Q</text>
+  <text x="108" y="358">+</text>
+  <rect class="move" x="122" y="337" width="130" height="30" rx="3"/>
+  <text x="187" y="357.3" class="blue">全部 K、V</text>
+  <path class="line" d="M252 352h17" marker-end="url(#tip)"/>
+  <rect class="calc" x="271" y="337" width="84" height="30" rx="3"/>
+  <text x="313" y="357.3">attention</text>
+</svg>

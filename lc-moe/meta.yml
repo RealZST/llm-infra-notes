@@ -1,0 +1,13 @@
+slug: lc-moe
+book: logic-chain
+chapter: 5
+date: 2026-12-15
+zh:
+  title: "稀疏模型：MoE 与 EP"
+  summary: "MoE 让每个 token 只经过部分参数；随之放不下的 expert 由 EP 分到多个 GPU，跨节点的 all-to-all 由限制节点数、FP8 dispatch 和 DualPipe 处理，最后处理 expert 的负载均衡。"
+en:
+  title: "Sparse Models: MoE and EP"
+  summary: "MoE lets each token pass through only part of the parameters. The experts that then no longer fit are spread over several GPUs by EP; the cross-node all-to-all is handled by node-limited routing, FP8 dispatch and DualPipe; the last step is expert load balancing."
+# post.zh.md is generated: edit chain.zh.yml, then run scripts/build-chain.py.
+wide: true
+wide_figures: []

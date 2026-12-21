@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 342" role="img" aria-labelledby="title desc">
+  <title id="title">Read and write paths across the boundary between on-chip memory and HBM in the standard implementation and in FlashAttention</title>
+  <desc id="desc">Following the blue arrows: after tiling, S and P no longer cross the dashed line; O is still read back and updated.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .start { text-anchor: start }
+    .small { font-size: 13px }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #948e85; stroke-dasharray: 4 3 }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <defs>
+      <marker id="io" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path fill="oklch(0.45 0.11 250)" d="M0 0l8 4-8 4z"/>
+      </marker>
+    </defs>
+  <text x="24" y="20" class="head start">Standard implementation</text>
+  <text x="25" y="61.5" class="small">On chip</text>
+  <text x="25" y="133.5" class="small">HBM</text>
+  <path class="dash" d="M5 92H355" />
+  <text x="80" y="134">Q, K</text>
+  <path class="link" d="M80 115V74" marker-end="url(#io)"/>
+  <text x="294" y="134">V</text>
+  <path class="link" d="M294 115V74" marker-end="url(#io)"/>
+  <text x="339" y="134">O</text>
+  <path class="link" d="M339 74V115" marker-end="url(#io)"/>
+  <text x="25" y="248.5" class="small">On chip</text>
+  <text x="25" y="320.5" class="small">HBM</text>
+  <path class="dash" d="M5 279H355" />
+  <text x="84" y="321">Q, K blocks</text>
+  <path class="link" d="M80 302V261" marker-end="url(#io)"/>
+  <text x="294" y="321">V block</text>
+  <path class="link" d="M294 302V261" marker-end="url(#io)"/>
+  <text x="339" y="321">O</text>
+  <path class="link" d="M339 261V302" marker-start="url(#io)" marker-end="url(#io)"/>
+  <rect class="calc" x="51" y="42" width="74" height="30" rx="3"/>
+  <text x="88" y="62.3">QKᵀ</text>
+  <rect class="calc" x="158" y="42" width="86" height="30" rx="3"/>
+  <text x="201" y="62.3">softmax</text>
+  <rect class="calc" x="276" y="42" width="78" height="30" rx="3"/>
+  <text x="315" y="62.3">× V</text>
+  <rect class="move" x="115" y="114" width="48" height="30" rx="3"/>
+  <text x="139" y="134.3" class="blue">S</text>
+  <rect class="move" x="222" y="114" width="48" height="30" rx="3"/>
+  <text x="246" y="134.3" class="blue">P</text>
+  <path class="link" d="M111 72v18l19 22" marker-end="url(#io)"/>
+  <path class="link" d="M149 114l28-23V74" marker-end="url(#io)"/>
+  <path class="link" d="M220 72v19l16 21" marker-end="url(#io)"/>
+  <path class="link" d="M257 114l24-21V74" marker-end="url(#io)"/>
+  <text x="79" y="181" class="head">FlashAttention</text>
+  <path class="line" d="M306 229v-24H89v22" marker-end="url(#tip)"/>
+  <text x="195" y="198">Next block</text>
+  <rect class="calc" x="51" y="229" width="74" height="30" rx="3"/>
+  <text x="88" y="249.3">S block</text>
+  <path class="line" d="M125 244h18" marker-end="url(#tip)"/>
+  <rect class="calc" x="145" y="229" width="80" height="30" rx="3"/>
+  <text x="185" y="249.3">softmax</text>
+  <path class="line" d="M225 244h16" marker-end="url(#tip)"/>
+  <rect class="calc" x="243" y="229" width="113" height="30" rx="3"/>
+  <text x="299.5" y="249.3">× V, add to O</text>
+</svg>

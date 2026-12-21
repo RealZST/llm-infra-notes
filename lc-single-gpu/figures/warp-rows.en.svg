@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 454" role="img" aria-labelledby="title desc">
+  <title id="title">FlashAttention has fewer thread blocks than SMs and its warps compute one row together; FlashAttention-2 gives every SM work and each warp different Q rows</title>
+  <desc id="desc">Top: some SMs are idle and warps synchronize through shared memory. Bottom: all SMs compute and warps do not synchronize.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .muted { fill: #625e58 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #b9b4ab; stroke-dasharray: 4 3 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="5" y="20" class="head" style="text-anchor:start">FlashAttention</text>
+  <text x="355" y="20" style="text-anchor:end">Blocks per batch, head</text>
+  <text x="5" y="48" class="head" style="text-anchor:start">SM</text>
+  <rect class="calc" x="40" y="32" width="28" height="22" rx="3"/>
+  <rect class="calc" x="72" y="32" width="28" height="22" rx="3"/>
+  <rect class="calc" x="104" y="32" width="28" height="22" rx="3"/>
+  <rect class="dash" x="136" y="32" width="28" height="22" rx="3"/>
+  <rect class="dash" x="168" y="32" width="28" height="22" rx="3"/>
+  <rect class="dash" x="200" y="32" width="28" height="22" rx="3"/>
+  <rect class="dash" x="232" y="32" width="28" height="22" rx="3"/>
+  <rect class="dash" x="264" y="32" width="28" height="22" rx="3"/>
+  <rect class="dash" x="296" y="32" width="28" height="22" rx="3"/>
+  <rect class="dash" x="328" y="32" width="28" height="22" rx="3"/>
+  <text x="246.0" y="72" class="muted">idle</text>
+  <text x="86.0" y="72" class="muted">busy</text>
+  <text x="5" y="106" class="head" style="text-anchor:start">In one SM</text>
+  <text x="355" y="106" style="text-anchor:end">Parts of one row</text>
+  <rect class="store" x="5" y="118" width="80" height="28" rx="3"/>
+  <text x="45" y="137">warp</text>
+  <path class="line" d="M45 146v12"/>
+  <rect class="store" x="95" y="118" width="80" height="28" rx="3"/>
+  <text x="135" y="137">warp</text>
+  <path class="line" d="M135 146v12"/>
+  <rect class="store" x="185" y="118" width="80" height="28" rx="3"/>
+  <text x="225" y="137">warp</text>
+  <path class="line" d="M225 146v12"/>
+  <rect class="store" x="275" y="118" width="80" height="28" rx="3"/>
+  <text x="315" y="137">warp</text>
+  <path class="line" d="M315 146v12"/>
+  <path class="line" d="M45 158H315"/>
+  <path class="line" d="M180 158v10" marker-end="url(#tip)"/>
+  <rect class="move" x="65" y="170" width="230" height="28" rx="3"/>
+  <text x="180" y="189" class="blue">shared memory sync</text>
+  <path class="line" d="M180 198v10" marker-end="url(#tip)"/>
+  <rect class="calc" x="109" y="210" width="142" height="28" rx="3"/>
+  <text x="180" y="229">Sum into one row</text>
+  <path class="dash" d="M5 254H355"/>
+  <text x="5" y="278" class="head" style="text-anchor:start">FlashAttention-2</text>
+  <text x="355" y="278" style="text-anchor:end">Also per Q row block</text>
+  <text x="5" y="306" class="head" style="text-anchor:start">SM</text>
+  <rect class="calc" x="40" y="290" width="28" height="22" rx="3"/>
+  <rect class="calc" x="72" y="290" width="28" height="22" rx="3"/>
+  <rect class="calc" x="104" y="290" width="28" height="22" rx="3"/>
+  <rect class="calc" x="136" y="290" width="28" height="22" rx="3"/>
+  <rect class="calc" x="168" y="290" width="28" height="22" rx="3"/>
+  <rect class="calc" x="200" y="290" width="28" height="22" rx="3"/>
+  <rect class="calc" x="232" y="290" width="28" height="22" rx="3"/>
+  <rect class="calc" x="264" y="290" width="28" height="22" rx="3"/>
+  <rect class="calc" x="296" y="290" width="28" height="22" rx="3"/>
+  <rect class="calc" x="328" y="290" width="28" height="22" rx="3"/>
+  <text x="198" y="330" class="muted">all busy</text>
+  <text x="5" y="364" class="head" style="text-anchor:start">In one SM</text>
+  <text x="355" y="364" style="text-anchor:end">Different Q rows</text>
+  <rect class="calc" x="5" y="376" width="80" height="28" rx="3"/>
+  <text x="45" y="395">warp</text>
+  <path class="line" d="M45 404v12" marker-end="url(#tip)"/>
+  <rect class="store" x="3" y="418" width="84" height="28" rx="3"/>
+  <text x="45" y="437">Rows of O</text>
+  <rect class="calc" x="95" y="376" width="80" height="28" rx="3"/>
+  <text x="135" y="395">warp</text>
+  <path class="line" d="M135 404v12" marker-end="url(#tip)"/>
+  <rect class="store" x="93" y="418" width="84" height="28" rx="3"/>
+  <text x="135" y="437">Rows of O</text>
+  <rect class="calc" x="185" y="376" width="80" height="28" rx="3"/>
+  <text x="225" y="395">warp</text>
+  <path class="line" d="M225 404v12" marker-end="url(#tip)"/>
+  <rect class="store" x="183" y="418" width="84" height="28" rx="3"/>
+  <text x="225" y="437">Rows of O</text>
+  <rect class="calc" x="275" y="376" width="80" height="28" rx="3"/>
+  <text x="315" y="395">warp</text>
+  <path class="line" d="M315 404v12" marker-end="url(#tip)"/>
+  <rect class="store" x="273" y="418" width="84" height="28" rx="3"/>
+  <text x="315" y="437">Rows of O</text>
+</svg>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 282" role="img" aria-labelledby="title desc">
+  <title id="title">The block tables of sequences A and B point to the same prefix block; their last blocks are scattered in GPU memory</title>
+  <desc id="desc">The block tables of PagedAttention let two sequences share one physical prefix block; unused space inside blocks appears only in the last block of each sequence.</desc>
+  <style>
+    text { font: 15.4px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <defs>
+      <pattern id="unused" width="5" height="5" patternUnits="userSpaceOnUse">
+        <path stroke="#a29e97" d="M0 5l5-5M-1 1l2-2M4 6l2-2"/>
+      </pattern>
+    </defs>
+  <text x="268" y="32" class="head" style="font-size:14.5px">Block table of sequence A</text>
+  <text x="268" y="254" class="head" style="font-size:14.5px">Block table of sequence B</text>
+  <rect class="mem" x="5" y="10" width="70" height="36" rx="3"/>
+  <text x="40" y="33.3">Prefix</text>
+  <rect class="store" x="75" y="10" width="92" height="36" rx="3"/>
+  <text x="121" y="33.3">Last block A</text>
+  <rect class="mem" x="5" y="231" width="70" height="36" rx="3"/>
+  <text x="40" y="254.3">Prefix</text>
+  <rect class="store" x="75" y="231" width="92" height="36" rx="3"/>
+  <text x="121" y="254.3">Last block B</text>
+  <path class="line" d="M40 46v65" marker-end="url(#tip)"/>
+  <path class="line" d="M121 46v27h59v38" marker-end="url(#tip)"/>
+  <path class="line" d="M40 231v-63" marker-end="url(#tip)"/>
+  <path class="line" d="M121 231v-27h190v-36" marker-end="url(#tip)"/>
+  <text x="269" y="87" class="head">Physical blocks</text>
+  <text x="269" y="104" class="head">in GPU memory</text>
+  <rect class="box" x="5" y="115" width="350" height="49" rx="2"/>
+  <rect class="mem" x="5" y="115" width="70" height="49" rx="0"/>
+  <text x="40" y="145">Prefix</text>
+  <rect class="store" x="145" y="115" width="70" height="49" rx="0"/>
+  <rect x="192" y="115" width="23" height="49" fill="url(#unused)"/>
+  <text x="168" y="145" class="head">A</text>
+  <rect class="store" x="285" y="115" width="70" height="49" rx="0"/>
+  <rect x="332" y="115" width="23" height="49" fill="url(#unused)"/>
+  <text x="308" y="145" class="head">B</text>
+  <rect x="97" y="175" width="17" height="16" fill="url(#unused)" stroke="#938e85"/>
+  <text x="124" y="189" style="text-anchor:start">Unused in last block</text>
+</svg>

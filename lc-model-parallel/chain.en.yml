@@ -1,0 +1,255 @@
+lead: |-
+  With the data parallelism of <a href="/notes/lc-data-parallel/">Chapter 3</a>, communication time exceeds compute time once the number of replicas grows. This chapter is <a href="/notes/logic-chain/#m3">the Model parallelism module of the main line</a>. Its scope is one replica computed jointly by several GPUs: the model is split within layers, across layers and along the sequence, and the splits are combined into multi-dimensional parallelism.
+segments:
+- title: 'Within a layer: TP and SP'
+  id: intra-layer
+  goal: Llama 3 405B, 8K pre-training stage, 16384 GPUs[@2].
+  steps:
+  - id: tp
+    wall: move
+    link: inter-node
+    problem: Communication exceeds compute time
+    method: TP
+    why: |-
+      The total number of tokens per step has an upper limit. For Llama 3 405B it is 16M[@2], that is, 2048 sequences of 8K. Each replica processes at least one sequence, so there are at most 2048 replicas. With ZeRO-3, the communication of each replica does not depend on the number of tokens it processes[@4], and at about 2000 replicas communication already equals compute. The 16384 GPUs cannot each be a replica.
+    techs:
+    - name: TP
+      how: |-
+        Each matrix multiplication is split into $$t$$ parts and $$t$$ GPUs jointly compute one replica, so $$N$$ GPUs form $$N/t$$ replicas. The first matrix of the FFN is split by column, and the nonlinear function is computed locally; the second is split by row, and at the output an all-reduce sums the partial sums[@5]. Attention is split by head.
+      cost: 2 all-reduces per layer in each of the forward and backward passes
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-model-parallel/tp-ffn.en.svg" alt="Each GPU multiplies the same X by its own column block, then computes a partial sum with the matching row block" loading="lazy"><figcaption>The same letter marks the column block and the row block that one GPU handles. The nonlinear operation between the two matrix multiplications stays local.</figcaption></figure>
+      <p class="lc-note">Beyond the critical batch size $$B_\text{crit}$$, a larger batch cuts the number of steps less and less: at a batch of $$4B_\text{crit}$$, the number of steps is 1.25 times its minimum and the number of samples needed is 5 times its minimum[@3].</p>
+      <p class="lc-note">With the number of GPUs and the tokens per step fixed, the compute per GPU is unchanged. Each GPU holds only $$\Phi/t$$ parameters ($$\Phi$$ is the parameter count), so ZeRO-3 communication drops to $$1/t$$.</p>
+      <table class="lc-table"><thead><tr><th>4 all-reduces per layer over</th><th>Time</th><th>÷ compute time</th></tr></thead><tbody>
+      <tr><td>NVLink (450 GB/s)[@1]</td><td>about 4.2 ms</td><td>about 8%</td></tr>
+      <tr><td>Inter-node network (50 GB/s)[@2]</td><td>about 38 ms</td><td>about 76%</td></tr>
+      </tbody></table>
+      <p class="lc-note">Llama 3 405B, $$t = 8$$, one 8K sequence; at 400 TFLOP/s per GPU[@2], the forward and backward passes of one layer take about 50 ms. The result of a forward all-reduce is the input of the next operation, which must wait for it to finish, so TP is kept within a node, with $$t \le 8$$.</p>
+    to: mem
+    to_why: Activations outside TP stored 8 times
+    after: |-
+      TP splits only the activations inside attention and the FFN; the rest is stored in full on each of the 8 GPUs. By an estimate for the standard GPT architecture, keeping all activations of one 8K sequence takes about 220 GB per GPU.
+  - id: sp
+    wall: mem
+    problem: Activations duplicated on 8 GPUs
+    method: SP
+    why: |-
+      In the standard GPT architecture, TP does not split the inputs of the two LayerNorms, the Dropout masks, or the inputs of the first matrix multiplications in attention and the FFN[@6]. At $$t = 8$$, the activations of one layer are about $$13sbh$$ bytes, of which $$10sbh$$ are identical on every GPU.
+    techs:
+    - name: SP (sequence parallelism in Megatron-LM)
+      how: |-
+        LayerNorm and Dropout operate on each token independently, so this part is split along the sequence into $$t$$ parts[@6]. The original all-reduce becomes an all-gather before entering the TP region and a reduce-scatter on leaving it, with the same communication volume. Keeping all activations of one 8K sequence then takes about 72 GB.
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-model-parallel/sp-boundary.en.svg" alt="The same GPUs gather the full sequence on entering TP and each keep a sequence shard on leaving TP" loading="lazy"><figcaption>SP and TP use the same GPUs. In the SP region each GPU stores only 1/t of the sequence; on entering the TP region it gathers the full sequence.</figcaption></figure>
+      <div class="lc-formula">\[ A^\text{TP} = sbh\left(10 + \frac{24}{t}\right) \qquad A^\text{TP+SP} = \frac{34\,sbh}{t} \]<p class="fnote">Activations of one layer in bytes, estimated for the standard GPT architecture[@6]: activations in BF16, 1 byte per element for the Dropout masks, excluding the score matrices that FlashAttention does not save[@7]. $$s$$: sequence length, $$b$$: number of sequences, $$h$$: hidden dimension.</p></div>
+      <p class="lc-note">In the backward pass, the input of the first matrix multiplication must be all-gathered again, concurrently with the gradient computation[@6]. The LayerNorm and Dropout compute also drops to $$1/t$$: for one layer of a 22B model, forward plus backward goes from 19.6 ms to 19.0 ms[@6].</p>
+    to: move
+    to_link: inter-node
+    to_why: TP stays within a node; 2048 replicas remain
+    after: |-
+      Activations drop to $$1/t$$, and the memory saved can be used to reduce recomputation. TP is confined to a node, so 16384 GPUs still form 2048 replicas, and the data-parallel communication time still roughly equals compute time.
+  next:
+    slug: lc-model-parallel
+    id: pipeline
+    title: 'Across layers: PP'
+- title: 'Across layers: PP'
+  id: pipeline
+  steps:
+  - id: pp
+    wall: move
+    link: inter-node
+    problem: Still too many replicas after TP
+    method: PP
+    why: |-
+      Enlarging TP further would put the intra-layer synchronization across nodes. With SP, every all-gather and reduce-scatter of every layer would go over the inter-node network at 50 GB/s, about 1/9 of NVLink's 450 GB/s[@1,2]. A split that crosses nodes must communicate far less.
+    techs:
+    - name: PP
+      how: |-
+        The $$L$$ layers are split into $$p$$ stages, each placed on a group of GPUs, with TP inside each stage. Adjacent stages exchange only the boundary activations and their gradients, point to point; the size is the number of tokens × the hidden dimension, independent of the parameter count.
+      cost: stages wait in turn and some GPUs are idle
+    to: calc
+    to_why: Pipeline stages wait in turn
+    after: |-
+      The 8K example uses TP 8 and PP 16[@2]: the number of replicas drops from 2048 to 128, with 16 sequences per replica. The forward pass of stage $$i+1$$ needs the output of stage $$i$$, and the backward dependency runs the other way, so the stages can only compute in turn.
+  - id: micro-batch
+    wall: calc
+    problem: Only one stage computes at a time
+    method: Micro-batches (GPipe)
+    why: |-
+      When all sequences of a step are fed in together, the forward pass goes through the $$p$$ stages one after another and the backward pass goes back through them in reverse order, so each GPU computes only $$1/p$$ of the time. At $$p = 16$$, the GPUs are idle about 94% of the time.
+    techs:
+    - name: GPipe
+      how: |-
+        The sequences are split into $$m$$ micro-batches that are fed in one after another; the stages process different micro-batches at the same time, and gradients are accumulated before a single update[@8]. The idle time at the start and the end (the bubble) drops to a fraction of $$(p-1)/(m+p-1)$$[@8,11].
+      cost: the smaller the micro-batch, the lower the throughput of each GPU
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-model-parallel/gpipe-bubble.en.svg" alt="Forward pass of a 4-stage pipeline: the micro-batch each stage processes in every time unit, for m = 1 and m = 4" loading="lazy"><figcaption>Forward pass with 4 stages: the number in a cell is the micro-batch, and dashed cells are idle. Raising m from 1 to 4 lowers idle time from 75% to 43%.</figcaption></figure>
+      <p class="lc-note">Count the forward pass of one micro-batch on one stage as one time unit. The forward phase takes $$m+p-1$$ units, and each GPU computes in $$m$$ of them; the backward phase is the same.</p>
+      <table class="lc-table"><thead><tr><th>Bubble fraction</th><th>$$m = 1$$</th><th>$$m = 4$$</th><th>$$m = 16$$</th><th>$$m = 64$$</th></tr></thead><tbody>
+      <tr><td>$$p = 4$$</td><td>75%</td><td>43%</td><td>16%</td><td>4.5%</td></tr>
+      <tr><td>$$p = 8$$</td><td>88%</td><td>64%</td><td>30%</td><td>9.9%</td></tr>
+      <tr><td>$$p = 16$$</td><td>94%</td><td>79%</td><td>48%</td><td>19%</td></tr>
+      </tbody></table>
+    to: mem
+    to_why: GPipe keeps the whole batch's activations
+    after: |-
+      The bubble shrinks only as $$m$$ grows. With the micro-batch size fixed, a larger $$m$$ means a larger batch per replica, and more activations that GPipe must keep at the same time.
+  - id: schedule-1f1b
+    wall: mem
+    problem: Whole batch's activations kept at once
+    method: 1F1B
+    why: |-
+      The activations of each micro-batch must be kept until its backward pass. GPipe finishes all $$m$$ forward passes before starting the backward passes[@8], so the activations of $$m$$ micro-batches are in memory at the same time.
+    techs:
+    - name: 1F1B
+      how: |-
+        Each stage first runs a few forward passes, then alternates one forward and one backward; when a backward pass completes, the activations of that micro-batch are freed[@9]. The activations kept at once drop from $$m$$ micro-batches to $$\min(m, p)$$, and the bubble is unchanged[@11].
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-model-parallel/activation-schedule.en.svg" alt="Order of forward and backward passes on the first stage, and the number of activation sets not yet freed" loading="lazy"><figcaption>In an example with 4 stages and 16 micro-batches, 1F1B lets the first stage free activations earlier.</figcaption></figure>
+      <p class="lc-note">When $$m \ge p$$, the first stage keeps the activations of $$p$$ micro-batches, each over its $$L/p$$ layers; in total this equals the activations of one micro-batch through all $$L$$ layers, independent of $$p$$[@6].</p>
+      <p class="lc-note">1F1B was introduced by PipeDream[@9]. Megatron-LM uses PipeDream-Flush, which keeps a single version of the weights and, at the end of each step, waits for all backward passes to complete (the flush) before updating; the result is the same as with GPipe[@10].</p>
+    to: calc
+    to_why: m limited by sequences per replica
+    after: |-
+      Once $$m$$ exceeds $$p$$, activations no longer grow with $$m$$. A micro-batch holds at least one sequence, so $$m$$ cannot exceed the number of sequences per replica per step: in the 8K example each replica has only 16, so $$m$$ is at most 16.
+  - id: interleaved
+    wall: calc
+    problem: Idle GPUs in the pipeline
+    method: Interleaved, zero bubble
+    why: |-
+      With 16 stages and 16 micro-batches per step under the 1F1B schedule, the GPUs are in theory idle 48% of the time.
+    techs:
+    - name: Interleaved 1F1B
+      how: |-
+        The bubble consists of $$p-1$$ time units each at the start and at the end. The $$L$$ layers are split into $$v \cdot p$$ model chunks and each GPU holds $$v$$ non-adjacent chunks, so the time unit shrinks to $$1/v$$[@11]. In the example above, $$v = 8$$ brings idle time down to 10.5%.
+      cost: |-
+        $$v$$ times the communication between stages
+    - name: Zero bubble
+      how: |-
+        The backward pass is split into the gradient with respect to the input, $$B$$, and the gradient with respect to the parameters, $$W$$[@12]. $$B$$ is passed to the previous stage, so it runs as early as possible; $$W$$ is used only for this stage's parameter update, so it is deferred into idle time.
+      cost: near-zero idle time takes more activation memory
+    detail: |-
+      <table class="lc-table"><thead><tr><th>$$p = 16$$, $$m = 16$$</th><th>Theoretical bubble[@11]</th><th>First-stage activations[@6]</th></tr></thead><tbody>
+      <tr><td>$$v = 1$$</td><td>48%</td><td>$$L$$ layers</td></tr>
+      <tr><td>$$v = 2$$</td><td>32%</td><td>about $$1.47L$$ layers</td></tr>
+      <tr><td>$$v = 4$$</td><td>19%</td><td>about $$1.23L$$ layers</td></tr>
+      <tr><td>$$v = 8$$</td><td>10.5%</td><td>about $$1.12L$$ layers</td></tr>
+      </tbody></table>
+      <p class="lc-note">Each chunk has at least one layer. Llama 3 405B uses the interleaved schedule[@2]; from the layer assignment, its 126 layers plus one chunk holding only the embedding and one holding only the output layer make 128 chunks, so $$v = 8$$. Going from 8192 to 16384 GPUs cut the sequences per replica from 32 to 16 and raised the theoretical bubble from about 5.5% to 10.5%. MFU fell from 43% to 41%, which the paper attributes to the smaller batch per replica[@2].</p>
+      <p class="lc-note">ZB-H1 uses no more memory than 1F1B, and when forward, $$B$$ and $$W$$ take equal time its bubble drops to 1/3[@12]. ZB-H2 raises peak activations to $$2p-1$$ micro-batches, and its bubble is close to zero. The paper also searches schedules automatically from the measured forward, $$B$$ and $$W$$ times: on up to 32 A100s, throughput is up to 23% higher than with 1F1B under a similar memory limit, and up to 31% higher with the limit relaxed[@12].</p>
+    to: calc
+    to_why: Each token still uses all parameters
+    after: |-
+      With less GPU idle time, most of the time goes to matrix multiplications. In a dense model every token passes through all parameters, so a larger parameter count raises compute in proportion. Long sequences and the combination of dimensions are covered in the <a href="#seq-128k">Long sequences</a> and <a href="#multi-dim">Combination</a> sections of this chapter.
+  next:
+    slug: lc-moe
+    id: moe
+    title: Sparse models
+- title: 'Long sequences: CP'
+  id: seq-128k
+  goal: 'Constraint: sequences grow to 128K, and TP already uses all 8 GPUs in a node.'
+  steps:
+  - id: cp
+    wall: mem
+    problem: Long-sequence activations do not fit
+    method: CP
+    why: |-
+      Activations are proportional to sequence length, so going from 8K to 128K multiplies them by 16. Even with per-layer recomputation that keeps only each layer's input, each GPU needs about 68 GB, out of 80 GB on an H100. LayerNorm and the FFN compute token by token and can be split along the sequence; in attention, each query needs the K and V of all preceding positions.
+    techs:
+    - name: Ring Attention
+      how: |-
+        $$c$$ GPUs form a ring, each holding $$s/c$$ tokens; sending the next block of K and V runs at the same time as computing on the current block[@14]. When the number of tokens per block is at least peak compute ÷ bandwidth, the transfer is fully overlapped by compute[@14].
+    - name: DeepSpeed-Ulysses
+      how: |-
+        Before attention, an all-to-all changes Q, K and V from a split by sequence to a split by head; each GPU computes $$1/c$$ of the heads over the full sequence, and the layout is then changed back[@15].
+      cost: |-
+        $$t \cdot c$$ cannot exceed the number of heads; with GQA, K and V must be replicated beyond the number of KV heads, and 405B has only 8 KV heads
+    - name: All-gather K, V (Llama 3)
+      how: |-
+        All K and V are first all-gathered, and each GPU then computes for its own queries[@2]. This makes it easy to support masks between different documents in the same sequence. In the 128K pre-training stage $$c = 16$$[@2], with 8192 tokens per GPU.
+      cost: communication does not overlap with compute
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-model-parallel/cp-layout.en.svg" alt="Data layout of Ring Attention, Ulysses and all-gather in long-sequence attention" loading="lazy"><figcaption>Passing around the ring and all-gather both leave Q in place; with Ulysses, GPU A instead holds part of the heads for the full sequence.</figcaption></figure>
+      <table class="lc-table"><thead><tr><th>Sent per GPU per layer, forward (MHA)</th><th>Elements</th><th>$$c = 8$$</th></tr></thead><tbody>
+      <tr><td>Pass K, V around the ring</td><td>$$2(c-1)M/c$$</td><td>$$1.75M$$</td></tr>
+      <tr><td>Ulysses, 2 all-to-alls[@15]</td><td>$$4(c-1)M/c^2$$</td><td>about $$0.44M$$</td></tr>
+      <tr><td>All-gather K, V</td><td>$$2(c-1)M/c$$</td><td>$$1.75M$$</td></tr>
+      </tbody></table>
+      <p class="lc-note">$$M = bsh$$. 405B uses GQA, with K and V each 1/16 the size of Q[@2,16]: passing around the ring and all-gather drop to about $$0.11M$$ per layer, while the Q and output parts of Ulysses do not shrink. Attention compute grows with $$s^2$$, all-gather with $$s$$.</p>
+      <p class="lc-note">PP does not reduce the activations the first stage must keep (see <a href="#schedule-1f1b">1F1B</a>). Li et al., who first proposed CP, called it sequence parallelism[@13]; it is not the SP of Megatron-LM.</p>
+    to: calc
+    to_why: Unequal compute across GPUs
+    after: |-
+      The activations kept locally drop to about $$1/c$$: in the 128K pre-training stage each GPU holds 8192 tokens, the same as in the 8K pre-training stage. When the attention kernel skips masked blocks, an in-order split into $$c$$ segments gives the later segments more compute.
+  - id: cp-balance
+    wall: calc
+    problem: Later sequence segments compute more
+    method: Pair early and late chunks
+    why: |-
+      Under a causal mask, the query at position $$j$$ computes scores with the first $$j$$ positions, so compute grows with position, and with an in-order split the later segments compute more.
+    techs:
+    - name: Early-late chunk pairing (Llama 3)
+      how: |-
+        The sequence is split into $$2c$$ chunks, and GPU $$i$$ ($$i = 0, \dots, c-1$$) takes chunk $$i$$ and chunk $$2c-1-i$$, pairing an early chunk with a late one to balance the load across GPUs[@2].
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-model-parallel/cp-pairs.en.svg" alt="With c = 4, the 8 chunks of the sequence form early-late pairs along the diagonal of the causal mask" loading="lazy"><figcaption>The two highlighted chunks are chunk i and chunk 2c−1−i. Giving both to the same GPU lets the compute of the early and the late chunk complement each other.</figcaption></figure>
+- title: 'Combination: multi-dimensional parallelism'
+  id: multi-dim
+  steps:
+  - id: 3d
+    wall: move
+    link: inter-node
+    problem: Inter-node sync too heavy with DP alone
+    method: Multi-dimensional parallelism
+    why: |-
+      In the 8K example the total tokens per step are fixed. With DP alone there are too many replicas, and inter-node synchronization takes as long as compute (see <a href="#tp">TP</a>). TP and PP let several GPUs compute one replica together, which lowers the DP degree; long sequences add CP.
+    techs:
+    - name: Multiplying the dimensions
+      how: |-
+        $$N = t \cdot c \cdot p \cdot d$$, where the factors are the degrees of TP, CP, PP and DP in that order. Llama 3 groups the GPUs in this order from inner to outer[@2]: TP, which communicates most often, uses NVLink within a node, and CP, PP and DP go over the inter-node network.
+    - name: Sharding at the DP level
+      how: |-
+        In the 8K pre-training stage $$c = 1$$ and $$d = 128$$[@2]: the training state of each GPU is stored once in each of the 128 replicas and can be further sharded across $$d$$. The 128K pre-training stage has 8 data replicas, and gradient synchronization covers $$c \cdot d = 128$$ GPUs.
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-model-parallel/parallel-nesting.en.svg" alt="The 16384 GPUs of the Llama 3 8K pre-training stage, grouped from the inside out by TP, PP and DP" loading="lazy"><figcaption>From the inside out: the 8 GPUs of a node run TP, 16 PP stages form one replica, and 128 replicas run DP. Only TP communication stays on NVLink.</figcaption></figure>
+      <table class="lc-table"><thead><tr><th>Parallelism</th><th>Constraint on the degree</th><th>Wall</th></tr></thead><tbody>
+      <tr><td><a href="#tp">DP</a></td><td>At about 2000 replicas, inter-node sync takes as long as compute</td><td><span class="bc-tag move">Bandwidth wall · inter-node</span></td></tr>
+      <tr><td><a href="#tp">TP</a></td><td>8 GPUs per node; beyond that, intra-layer sync crosses nodes</td><td><span class="bc-tag move">Bandwidth wall · inter-node</span></td></tr>
+      <tr><td><a href="#micro-batch">PP</a></td><td>With $$m$$ and $$v$$ fixed, more stages give a larger bubble fraction</td><td><span class="bc-tag calc">Compute wall</span></td></tr>
+      <tr><td><a href="#cp">CP</a></td><td>Degree set by the activations that must fit; limited by inter-node K, V communication</td><td><span class="bc-tag mem">Memory wall</span> <span class="bc-tag move">Bandwidth wall · inter-node</span></td></tr>
+      </tbody></table>
+      <p class="lc-note">SP uses the same GPUs as TP and is not counted as a separate dimension.</p>
+      <table class="lc-table"><thead><tr><th>Llama 3[@2]</th><th>$$t \cdot c \cdot p \cdot d$$</th><th>DP communication ÷ compute</th><th>Measured MFU</th></tr></thead><tbody>
+      <tr><td>8K</td><td>8 · 1 · 16 · 128</td><td>about 0.06</td><td>41%</td></tr>
+      <tr><td>128K</td><td>8 · 16 · 16 · 8</td><td>about 0.04</td><td>38%</td></tr>
+      </tbody></table>
+      <p class="lc-note">Communication is the same in both rows, with a synchronization group of $$c \cdot d = 128$$ GPUs. At 128K attention is about 40% of the compute, so the ratio is lower. The K, V exchange of CP is not included.</p>
+      <table class="lc-table"><thead><tr><th>DP level</th><th>Sharded</th><th>Per-GPU footprint or residency</th></tr></thead><tbody>
+      <tr><td>ZeRO-1 (Megatron-LM)[@4,17]</td><td>Optimizer state</td><td>57 GB → 19 GB</td></tr>
+      <tr><td>FSDP (Llama 3[@2]; equivalent to SHARD_GRAD_OP[@18])</td><td>All</td><td>Sharded across $$d$$ between steps; parameters fetched in the forward pass and freed after the backward pass</td></tr>
+      </tbody></table>
+      <p class="lc-note"><a href="/notes/logic-chain/#m3">Back to the main line</a>.</p>
+tail: |-
+  ## References {#sources}
+
+  <ol class="lc-refs" markdown="0">
+  <li><span class="topic">H100 NVLink bandwidth</span>: NVIDIA, <a href="https://www.nvidia.com/en-us/data-center/h100/">H100 Tensor Core GPU product specifications (SXM)</a></li>
+  <li><span class="topic">Llama 3 405B architecture, global batch, parallelism configuration and grouping order, layer assignment, batch per replica and MFU, inter-node bandwidth (400 Gbps per GPU), measured per-GPU throughput, use of FSDP, CP method and load balancing</span>: Llama Team, <a href="https://arxiv.org/abs/2407.21783">The Llama 3 Herd of Models</a>, 2024</li>
+  <li><span class="topic">Critical batch size; relation between the number of steps and the number of samples</span>: McCandlish et al., <a href="https://arxiv.org/abs/1812.06162">An Empirical Model of Large-Batch Training</a>, 2018</li>
+  <li><span class="topic">Communication volume of ZeRO-1 and ZeRO-3</span>: Rajbhandari et al., <a href="https://arxiv.org/abs/1910.02054">ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</a>, SC 2020</li>
+  <li><span class="topic">TP split directions; all-reduces per layer</span>: Shoeybi et al., <a href="https://arxiv.org/abs/1909.08053">Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism</a>, 2019</li>
+  <li><span class="topic">Activation estimate; SP in Megatron-LM and its measured times; first-stage activations under the 1F1B and interleaved schedules</span>: Korthikanti et al., <a href="https://arxiv.org/abs/2205.05198">Reducing Activation Recomputation in Large Transformer Models</a>, MLSys 2023</li>
+  <li><span class="topic">FlashAttention does not save the score matrix</span>: Dao et al., <a href="https://arxiv.org/abs/2205.14135">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</a>, NeurIPS 2022</li>
+  <li><span class="topic">Micro-batches, bubble, GPipe schedule</span>: Huang et al., <a href="https://arxiv.org/abs/1811.06965">GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism</a>, NeurIPS 2019</li>
+  <li><span class="topic">1F1B</span>: Harlap et al., <a href="https://arxiv.org/abs/1806.03377">PipeDream: Fast and Efficient Pipeline Parallel DNN Training</a>, 2018</li>
+  <li><span class="topic">PipeDream-Flush</span>: Narayanan et al., <a href="https://arxiv.org/abs/2006.09503">Memory-Efficient Pipeline-Parallel DNN Training</a>, ICML 2021</li>
+  <li><span class="topic">Bubble fraction, activation bound of 1F1B, interleaved schedule, micro-batch size and throughput</span>: Narayanan et al., <a href="https://arxiv.org/abs/2104.04473">Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM</a>, SC 2021</li>
+  <li><span class="topic">Zero bubble (ZB-H1, ZB-H2)</span>: Qi et al., <a href="https://arxiv.org/abs/2401.10241">Zero Bubble Pipeline Parallelism</a>, ICLR 2024</li>
+  <li><span class="topic">CP (called sequence parallelism by Li et al.)</span>: Li et al., <a href="https://arxiv.org/abs/2105.13120">Sequence Parallelism: Long Sequence Training from System Perspective</a>, 2021</li>
+  <li><span class="topic">Ring Attention and its condition for full overlap; Ulysses parallelism limited by the number of heads</span>: Liu et al., <a href="https://arxiv.org/abs/2310.01889">Ring Attention with Blockwise Transformers for Near-Infinite Context</a>, 2023</li>
+  <li><span class="topic">DeepSpeed-Ulysses and its communication volume</span>: Jacobs et al., <a href="https://arxiv.org/abs/2309.14509">DeepSpeed Ulysses: System Optimizations for Enabling Training of Extreme Long Sequence Transformer Models</a>, 2023</li>
+  <li><span class="topic">GQA</span>: Ainslie et al., <a href="https://arxiv.org/abs/2305.13245">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a>, EMNLP 2023</li>
+  <li><span class="topic">Distributed optimizer in Megatron-LM</span>: NVIDIA, <a href="https://github.com/NVIDIA/Megatron-LM/blob/main/docs/user-guide/features/dist_optimizer.md">Distributed Optimizer (Megatron-LM documentation)</a></li>
+  <li><span class="topic">SHARD_GRAD_OP</span>: PyTorch, <a href="https://docs.pytorch.org/docs/stable/fsdp.html">FullyShardedDataParallel (documentation)</a></li>
+  </ol>

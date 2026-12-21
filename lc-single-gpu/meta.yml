@@ -1,0 +1,13 @@
+slug: lc-single-gpu
+book: logic-chain
+chapter: 2
+date: 2026-12-15
+zh:
+  title: "单个 GPU：激活、精度与 kernel"
+  summary: "在一个 GPU 之内，activation checkpointing 与梯度累积使激活放得下，混合精度把矩阵乘移到 Tensor Core，算子融合与 FlashAttention 减少显存读写，FlashAttention-2、3 提高 attention kernel 的算力利用率。"
+en:
+  title: "One GPU: Activations, Precision and Kernels"
+  summary: "Within one GPU, activation checkpointing and gradient accumulation make activations fit, mixed precision moves matrix multiplication to Tensor Cores, operator fusion and FlashAttention reduce memory reads and writes, and FlashAttention-2 and -3 raise the compute utilization of the attention kernel."
+# post.zh.md is generated: edit chain.zh.yml, then run scripts/build-chain.py.
+wide: true
+wide_figures: []

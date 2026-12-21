@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 272" role="img" aria-labelledby="title desc">
+  <title id="title">跨节点 dispatch 按目标节点发送，再经 NVLink 转发到选中的 expert</title>
+  <desc id="desc">一个 token 选中的多个 expert 若在同一目标节点，只需经 IB 向该节点发送一份。</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="oklch(0.45 0.11 250)" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <rect class="store" x="89" y="5" width="182" height="30" rx="3"/>
+  <text x="180" y="25.3">token（选 top-8）</text>
+  <path class="link" d="M180 35v66" marker-end="url(#tip)"/>
+  <text x="251" y="55" class="blue">IB 50 GB/s</text>
+  <rect class="box" x="3" y="66" width="354" height="153" rx="6"/>
+  <text x="93" y="90" class="head">一个目标节点</text>
+  <rect class="move" x="125" y="103" width="110" height="30" rx="3"/>
+  <text x="180" y="123.3" class="blue">一份 token</text>
+  <path class="link" d="M180 133v11H68v30" marker-end="url(#tip)"/>
+  <path class="link" d="M180 144h112v30" marker-end="url(#tip)"/>
+  <text x="180" y="166" class="blue">NVLink 160 GB/s</text>
+  <rect class="calc" x="13" y="176" width="110" height="30" rx="3"/>
+  <text x="68" y="196.3">expert</text>
+  <rect class="calc" x="237" y="176" width="110" height="30" rx="3"/>
+  <text x="292" y="196.3">expert</text>
+  <text x="180" y="197">…</text>
+  <text x="180" y="250">每个 token 最多发往 4 个节点</text>
+</svg>

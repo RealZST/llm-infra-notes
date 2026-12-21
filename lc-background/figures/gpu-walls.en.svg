@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 470" role="img" aria-labelledby="title desc">
+  <title id="title">H100 SXM components and the three walls</title>
+  <desc id="desc">The LSU and TMA paths merge through L2 into the HBM interface; NVLink connects to other GPUs; PCIe leads to the host and to the NIC. Data between the SMs and HBM passes through L2 into the same 3.35 TB/s interface. Specifications are those of H100 SXM; the NIC is counted as one 400 Gb/s NIC per GPU.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .key { font-size: 14px; text-anchor: start }
+    .outline { fill: none; stroke: #948e85 }
+    .store { fill: #88837b14; stroke: #b9b4ab }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+  </style>
+  <rect class="calc" x="8" y="5" width="14" height="14" rx="2"/>
+  <text class="key" x="29" y="17.5">Compute wall</text>
+  <rect class="mem" x="126" y="5" width="14" height="14" rx="2"/>
+  <text class="key" x="147" y="17.5">Memory wall</text>
+  <rect class="move" x="238" y="5" width="14" height="14" rx="2"/>
+  <text class="key" x="259" y="17.5">Bandwidth wall</text>
+
+  <rect class="outline" x="2" y="34" width="356" height="350" rx="7"/>
+  <text class="head" x="81" y="58">GPU · H100 SXM</text>
+
+  <!-- Each SM has its own compute units, register file and SRAM. -->
+  <path class="outline" d="M26 67h314q5 0 5 5v134M21 72h314q5 0 5 5v134"/>
+  <rect class="outline" x="16" y="77" width="319" height="139" rx="5"/>
+  <text class="head" x="63" y="98">SM × 132</text>
+  <rect class="calc" x="25" y="106" width="147" height="29" rx="3"/>
+  <text x="98.5" y="126">Tensor Core × 4</text>
+  <rect class="calc" x="179" y="106" width="147" height="29" rx="3"/>
+  <text x="252.5" y="126">FP32 unit × 128</text>
+  <rect class="store" x="25" y="142" width="301" height="29" rx="3"/>
+  <text x="175.5" y="162">Register file 256 KB</text>
+  <rect class="store" x="25" y="178" width="301" height="29" rx="3"/>
+  <text x="175.5" y="198">L1 / shared memory 256 KB</text>
+
+  <rect class="store" x="16" y="255" width="328" height="29" rx="3"/>
+  <text x="180" y="275">Shared L2 50 MB</text>
+  <path class="link" d="M83 216v76h180v-85"/>
+  <text x="147" y="241">LSU load/store</text>
+  <text x="294" y="241">TMA</text>
+  <path class="link" style="stroke-width: 4" d="M180 292v44"/>
+  <text class="blue" x="118" y="320">HBM interface</text>
+  <text class="blue" x="236" y="320">3.35 TB/s</text>
+
+  <g transform="translate(0 22)">
+  <!-- Five DRAM stacks, 80 GB in total. -->
+  <path class="link" d="M168 323v-9h144v9m-108-9v9m36-9v9m36-9v9"/>
+  <text class="head" x="88" y="341">HBM 80 GB</text>
+  <g class="mem">
+    <rect x="153" y="323" width="30" height="25" rx="2"/>
+    <rect x="189" y="323" width="30" height="25" rx="2"/>
+    <rect x="225" y="323" width="30" height="25" rx="2"/>
+    <rect x="261" y="323" width="30" height="25" rx="2"/>
+    <rect x="297" y="323" width="30" height="25" rx="2"/>
+  </g>
+
+  </g>
+  <path class="link" style="stroke-width: 2.5" d="M16 269H9V411H14M68 425v19"/>
+  <rect class="move" x="14" y="397" width="140" height="28" rx="3"/>
+  <text class="blue" x="84" y="417">NVLink 450 GB/s</text>
+  <path class="link" d="M344 269h7V411h-25M253 425v10H177v9M253 435h51v9"/>
+  <circle cx="253" cy="435" r="2.5" fill="oklch(0.45 0.11 250)"/>
+  <rect class="move" x="180" y="397" width="146" height="28" rx="3"/>
+  <text class="blue" x="253" y="417">PCIe 64 GB/s</text>
+  <text x="60" y="461">Other GPUs</text>
+  <text x="181" y="461">CPU / host memory</text>
+  <text x="304" y="461">NIC 50 GB/s</text>
+</svg>

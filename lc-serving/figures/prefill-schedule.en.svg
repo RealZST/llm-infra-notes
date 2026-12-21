@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 390" role="img" aria-labelledby="title desc">
+  <title id="title">Effect of an unchunked prefill, chunked scheduling and P/D disaggregation on in-flight requests</title>
+  <desc id="desc">Chunking lets in-flight requests decode in every step. P/D disaggregation keeps prefill from interrupting the decode group, at the cost of transferring the KV cache of each request across groups once.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #948e85; stroke-dasharray: 4 3 }
+    .box { fill: none; stroke: #948e85 }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="5" y="21" class="head" style="text-anchor:start">Unchunked prefill</text>
+  <text x="288" y="21">Time</text>
+  <path class="line" d="M312 16H353" marker-end="url(#tip)"/>
+  <rect class="move" x="5" y="36" width="77" height="30" rx="3"/>
+  <text x="43.5" y="56">Decode</text>
+  <rect class="dash" x="82" y="36" width="196" height="30" rx="3"/>
+  <text x="180" y="56.3">Wait</text>
+  <rect class="move" x="278" y="36" width="77" height="30" rx="3"/>
+  <text x="316.5" y="56">Decode</text>
+  <rect class="calc" x="82" y="75" width="196" height="30" rx="3"/>
+  <text x="180" y="95.3">Long prefill</text>
+  <text x="5" y="146" class="head" style="text-anchor:start">Chunked prefill</text>
+  <rect class="box" x="5" y="158" width="112" height="72" rx="3"/>
+  <rect class="move" x="9" y="162" width="104" height="30" rx="3"/>
+  <text x="61" y="182">Decode</text>
+  <rect class="calc" x="9" y="196" width="104" height="29" rx="3"/>
+  <text x="61" y="215.8">Prefill chunk</text>
+  <rect class="box" x="124" y="158" width="112" height="72" rx="3"/>
+  <rect class="move" x="128" y="162" width="104" height="30" rx="3"/>
+  <text x="180" y="182">Decode</text>
+  <rect class="calc" x="128" y="196" width="104" height="29" rx="3"/>
+  <text x="180" y="215.8">Prefill chunk</text>
+  <rect class="box" x="243" y="158" width="112" height="72" rx="3"/>
+  <rect class="move" x="247" y="162" width="104" height="30" rx="3"/>
+  <text x="299" y="182">Decode</text>
+  <rect class="calc" x="247" y="196" width="104" height="29" rx="3"/>
+  <text x="299" y="215.8">Prefill chunk</text>
+  <text x="5" y="267" class="head" style="text-anchor:start">P/D disaggregation</text>
+  <text x="32" y="297">Prefill</text>
+  <text x="32" y="314">group</text>
+  <text x="32" y="361">Decode</text>
+  <text x="32" y="378">group</text>
+  <rect class="calc" x="66" y="285" width="137" height="30" rx="3"/>
+  <text x="134.5" y="305.3">New request prefill</text>
+  <path class="line" d="M203 300h26v47" marker-end="url(#tip)"/>
+  <text x="295" y="327" class="blue">KV cache</text>
+  <rect class="move" x="66" y="349" width="163" height="30" rx="3"/>
+  <text x="147.5" y="369">In-flight decode</text>
+  <rect class="move" x="229" y="349" width="126" height="30" rx="3"/>
+  <text x="292" y="369">New request joins</text>
+</svg>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 296" role="img" aria-labelledby="title desc">
+  <title id="title">一个 token 经 dispatch 到所选 expert，输出经 combine 返回</title>
+  <desc id="desc">EP 把完整的 expert 分放在不同 GPU 上，往返传输的是 token 和 expert 的输出。</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+    <marker id="transfer" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+      <path fill="oklch(0.45 0.11 250)" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <rect class="store" x="105" y="4" width="150" height="30" rx="3"/>
+  <text x="180" y="24.3">token</text>
+  <path class="line" d="M180 34v13" marker-end="url(#tip)"/>
+  <rect class="box" x="105" y="49" width="150" height="30" rx="3"/>
+  <text x="180" y="69.3">router 选 top-k</text>
+  <path class="link" d="M180 79v29H80M180 108h100" />
+  <text x="245" y="100" class="blue">dispatch</text>
+  <path class="link" d="M80 108v20" marker-end="url(#transfer)"/>
+  <rect class="box" x="4" y="130" width="152" height="75" rx="3"/>
+  <text x="80" y="152" class="head">GPU 1</text>
+  <rect class="mem" x="14" y="163" width="82" height="30" rx="3"/>
+  <text x="55" y="183.3">expert</text>
+  <text x="119" y="184">…</text>
+  <path class="link" d="M80 205v28" marker-end="url(#transfer)"/>
+  <path class="link" d="M280 108v20" marker-end="url(#transfer)"/>
+  <rect class="box" x="204" y="130" width="152" height="75" rx="3"/>
+  <text x="280" y="152" class="head">GPU n</text>
+  <rect class="mem" x="214" y="163" width="82" height="30" rx="3"/>
+  <text x="255" y="183.3">expert</text>
+  <text x="319" y="184">…</text>
+  <path class="link" d="M280 205v28" marker-end="url(#transfer)"/>
+  <text x="180" y="174">…</text>
+  <path class="link" d="M80 233h200" />
+  <text x="244" y="226" class="blue">combine</text>
+  <path class="link" d="M180 233v24" marker-end="url(#transfer)"/>
+  <rect class="store" x="97" y="259" width="166" height="30" rx="3"/>
+  <text x="180" y="279.3">按分数加权求和</text>
+</svg>

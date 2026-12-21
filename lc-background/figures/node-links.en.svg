@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 313" role="img" aria-labelledby="title desc">
+  <title id="title">GPUs in a node are connected by NVLink; the PCIe of each GPU leads to the host and to a NIC</title>
+  <desc id="desc">Within a node, GPUs exchange data over NVLink; data exchanged with host memory or with other nodes goes through the PCIe of the GPU.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+  </style>
+  <rect class="box" x="3" y="3" width="354" height="230" rx="6"/>
+  <text x="92" y="27" class="head">Within a node · 8 GPUs</text>
+  <text x="269" y="27" class="blue">NVLink 450 GB/s</text>
+  <path class="link" d="M49 69V46H311V69M180 46V69" style="stroke-width:3.5"/>
+  <rect class="store" x="145" y="69" width="70" height="30" rx="3"/>
+  <text x="180" y="89.3">…</text>
+  <rect class="store" x="97" y="137" width="166" height="30" rx="3"/>
+  <text x="180" y="157.3">CPU / host memory</text>
+  <path class="link" d="M49 152H97M311 152H263M180 99V137" />
+  <text x="108" y="125" class="blue">PCIe 64 GB/s</text>
+  <rect class="store" x="15" y="69" width="68" height="30" rx="3"/>
+  <text x="49" y="89.3">GPU</text>
+  <circle cx="49" cy="152" r="3" fill="oklch(0.45 0.11 250)"/>
+  <path class="link" d="M49 99V189" />
+  <rect class="move" x="15" y="189" width="68" height="30" rx="3"/>
+  <text x="49" y="209.3" class="blue">NIC</text>
+  <rect class="store" x="277" y="69" width="68" height="30" rx="3"/>
+  <text x="311" y="89.3">GPU</text>
+  <circle cx="311" cy="152" r="3" fill="oklch(0.45 0.11 250)"/>
+  <path class="link" d="M311 99V189" />
+  <rect class="move" x="277" y="189" width="68" height="30" rx="3"/>
+  <text x="311" y="209.3" class="blue">NIC</text>
+  <text x="180" y="210">…</text>
+  <path class="link" d="M49 219V264H311V219M180 264V279" />
+  <text x="180" y="254" class="blue">50 GB/s per NIC</text>
+  <rect class="box" x="106" y="279" width="148" height="30" rx="3"/>
+  <text x="180" y="299.3">Other nodes</text>
+</svg>

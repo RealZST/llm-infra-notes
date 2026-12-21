@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 282" role="img" aria-labelledby="title desc">
+  <title id="title">FlashAttention-2 中读数据、矩阵乘和指数运算依次执行，FlashAttention-3 中三者同时进行</title>
+  <desc id="desc">上半部分 Tensor Core 只在矩阵乘时工作；下半部分生产者用 TMA 读数据，两个消费者错开做矩阵乘和指数运算，Tensor Core 一直在工作。</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .small { font-size: 13px }
+    .muted { fill: #625e58 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #b9b4ab; stroke-dasharray: 4 3 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="#625e58" d="M0 0l8 4-8 4z"/></marker>
+    <marker id="btip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="oklch(0.45 0.11 250)" d="M0 0l8 4-8 4z"/></marker>
+  </defs>
+  <text x="5" y="18" class="head" style="text-anchor:start">FlashAttention-2</text>
+  <text x="355" y="18" style="text-anchor:end">依次执行</text>
+  <text x="5" y="47" class="small" style="text-anchor:start">warp</text>
+  <rect class="move" x="90" y="30" width="52" height="24" rx="3"/>
+  <text x="116.0" y="47" class="small">读</text>
+  <rect class="calc" x="143" y="30" width="52" height="24" rx="3"/>
+  <text x="169.0" y="47" class="small">矩阵乘</text>
+  <rect class="store" x="196" y="30" width="52" height="24" rx="3"/>
+  <text x="222.0" y="47" class="small">exp</text>
+  <rect class="move" x="249" y="30" width="52" height="24" rx="3"/>
+  <text x="275.0" y="47" class="small">读</text>
+  <rect class="calc" x="302" y="30" width="52" height="24" rx="3"/>
+  <text x="328.0" y="47" class="small">矩阵乘</text>
+  <text x="5" y="77" class="small" style="text-anchor:start">Tensor Core</text>
+  <rect class="dash" x="90" y="60" width="52" height="24" rx="3"/>
+  <text x="116.0" y="77" class="small">空闲</text>
+  <rect class="calc" x="143" y="60" width="52" height="24" rx="3"/>
+  <rect class="dash" x="196" y="60" width="52" height="24" rx="3"/>
+  <rect class="dash" x="249" y="60" width="52" height="24" rx="3"/>
+  <text x="275.0" y="77" class="small">空闲</text>
+  <rect class="calc" x="302" y="60" width="52" height="24" rx="3"/>
+  <path class="dash" d="M5 98H355"/>
+  <text x="5" y="122" class="head" style="text-anchor:start">FlashAttention-3</text>
+  <text x="355" y="122" style="text-anchor:end">同时进行</text>
+  <text x="5" y="151" class="small" style="text-anchor:start">生产者</text>
+  <rect class="move" x="90" y="134" width="52" height="24" rx="3"/>
+  <text x="116.0" y="151" class="small">TMA</text>
+  <rect class="move" x="143" y="134" width="52" height="24" rx="3"/>
+  <text x="169.0" y="151" class="small">TMA</text>
+  <rect class="move" x="196" y="134" width="52" height="24" rx="3"/>
+  <text x="222.0" y="151" class="small">TMA</text>
+  <rect class="move" x="249" y="134" width="52" height="24" rx="3"/>
+  <text x="275.0" y="151" class="small">TMA</text>
+  <rect class="move" x="302" y="134" width="52" height="24" rx="3"/>
+  <text x="328.0" y="151" class="small">TMA</text>
+  <text x="5" y="181" class="small" style="text-anchor:start">消费者 1</text>
+  <rect class="calc" x="90" y="164" width="52" height="24" rx="3"/>
+  <text x="116.0" y="181" class="small">矩阵乘</text>
+  <rect class="store" x="143" y="164" width="52" height="24" rx="3"/>
+  <text x="169.0" y="181" class="small">exp</text>
+  <rect class="calc" x="196" y="164" width="52" height="24" rx="3"/>
+  <text x="222.0" y="181" class="small">矩阵乘</text>
+  <rect class="store" x="249" y="164" width="52" height="24" rx="3"/>
+  <text x="275.0" y="181" class="small">exp</text>
+  <rect class="calc" x="302" y="164" width="52" height="24" rx="3"/>
+  <text x="328.0" y="181" class="small">矩阵乘</text>
+  <text x="5" y="211" class="small" style="text-anchor:start">消费者 2</text>
+  <rect class="store" x="90" y="194" width="52" height="24" rx="3"/>
+  <text x="116.0" y="211" class="small">exp</text>
+  <rect class="calc" x="143" y="194" width="52" height="24" rx="3"/>
+  <text x="169.0" y="211" class="small">矩阵乘</text>
+  <rect class="store" x="196" y="194" width="52" height="24" rx="3"/>
+  <text x="222.0" y="211" class="small">exp</text>
+  <rect class="calc" x="249" y="194" width="52" height="24" rx="3"/>
+  <text x="275.0" y="211" class="small">矩阵乘</text>
+  <rect class="store" x="302" y="194" width="52" height="24" rx="3"/>
+  <text x="328.0" y="211" class="small">exp</text>
+  <text x="5" y="241" class="small" style="text-anchor:start">Tensor Core</text>
+  <rect class="calc" x="90" y="224" width="52" height="24" rx="3"/>
+  <rect class="calc" x="143" y="224" width="52" height="24" rx="3"/>
+  <rect class="calc" x="196" y="224" width="52" height="24" rx="3"/>
+  <rect class="calc" x="249" y="224" width="52" height="24" rx="3"/>
+  <rect class="calc" x="302" y="224" width="52" height="24" rx="3"/>
+  <text x="5" y="272" class="small" style="text-anchor:start">时间</text>
+  <path class="line" d="M90 267H352" marker-end="url(#tip)"/>
+</svg>

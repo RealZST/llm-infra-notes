@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 352" role="img" aria-labelledby="title desc">
+  <title id="title">各 GPU 将相同的 X 乘以各自的列块，再用对应的行块计算部分和</title>
+  <desc id="desc">同一字母标出同一个 GPU 负责的列块和行块，两次矩阵乘之间的非线性运算留在本地。</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .dark { fill: #88837b55; stroke: #736e66 }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="80" y="19" class="head">第一个矩阵</text>
+  <text x="278" y="19" class="head">第二个矩阵</text>
+  <text x="80" y="43">按列切</text>
+  <text x="278" y="43">按行切</text>
+  <rect class="box" x="8" y="77" width="146" height="68" rx="0"/>
+  <rect class="dark" x="8" y="77" width="38" height="68" rx="0"/>
+  <rect class="store" x="116" y="77" width="38" height="68" rx="0"/>
+  <text x="27" y="117">A</text>
+  <text x="81" y="117">…</text>
+  <text x="135" y="117">B</text>
+  <rect class="box" x="242" y="58" width="72" height="106" rx="0"/>
+  <rect class="dark" x="242" y="58" width="72" height="32" rx="0"/>
+  <rect class="store" x="242" y="132" width="72" height="32" rx="0"/>
+  <text x="278" y="80">A</text>
+  <text x="278" y="117">⋮</text>
+  <text x="278" y="154">B</text>
+  <rect class="mem" x="78" y="173" width="204" height="27" rx="3"/>
+  <text x="180" y="192">输入 X（各 GPU 相同）</text>
+  <rect class="dark" x="4" y="205" width="89" height="30" rx="3"/>
+  <text x="48.5" y="225.3">X·列块 A</text>
+  <path class="line" d="M93 220h14" marker-end="url(#tip)"/>
+  <rect class="box" x="109" y="205" width="71" height="30" rx="3"/>
+  <text x="144.5" y="225.3">非线性</text>
+  <path class="line" d="M180 220h14" marker-end="url(#tip)"/>
+  <rect class="dark" x="196" y="205" width="64" height="30" rx="3"/>
+  <text x="228" y="225.3">行块 A</text>
+  <path class="line" d="M260 220h14" marker-end="url(#tip)"/>
+  <rect class="calc" x="276" y="205" width="66" height="30" rx="3"/>
+  <text x="309" y="225.3">部分和</text>
+  <rect class="store" x="4" y="248" width="89" height="30" rx="3"/>
+  <text x="48.5" y="268.3">X·列块 B</text>
+  <path class="line" d="M93 263h14" marker-end="url(#tip)"/>
+  <rect class="box" x="109" y="248" width="71" height="30" rx="3"/>
+  <text x="144.5" y="268.3">非线性</text>
+  <path class="line" d="M180 263h14" marker-end="url(#tip)"/>
+  <rect class="store" x="196" y="248" width="64" height="30" rx="3"/>
+  <text x="228" y="268.3">行块 B</text>
+  <path class="line" d="M260 263h14" marker-end="url(#tip)"/>
+  <rect class="calc" x="276" y="248" width="66" height="30" rx="3"/>
+  <text x="309" y="268.3">部分和</text>
+  <path class="line" d="M342 220h14v78H180M309 278v20" />
+  <path class="line" d="M180 298v16" marker-end="url(#tip)"/>
+  <rect class="move" x="100" y="316" width="160" height="32" rx="3"/>
+  <text x="180" y="337.3" class="blue">all-reduce</text>
+</svg>

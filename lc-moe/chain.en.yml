@@ -1,0 +1,126 @@
+lead: |-
+  After the model parallelism of <a href="/notes/lc-model-parallel/">Chapter 4</a> <a href="/notes/lc-model-parallel/#interleaved">reduces GPU idle time</a>, every token of a dense model still passes through all parameters. This chapter is <a href="/notes/logic-chain/#m4">the Sparse models module of the main line</a>, and its scope is the model structure. MoE lets each token pass through only part of the parameters, which raises three problems: where to store the experts, cross-node all-to-all, and load balancing.
+segments:
+- title: ""
+  id: chain
+  steps:
+  - id: moe
+    wall: calc
+    problem: Compute grows with parameter count
+    method: MoE
+    why: |-
+      In a dense model every token passes through all parameters, and the compute of the matrix multiplications is proportional to the parameter count: doubling the parameters doubles the compute.
+    techs:
+    - name: MoE
+      how: |-
+        The FFN of each layer is replaced by $$E$$ experts. The router selects the $$k$$ highest-scoring experts for each token, and their outputs are summed with the scores as weights[@2]. DeepSeek-V3 has 671B parameters, of which 37B are activated for each token[@1].
+      cost: expert loads may be unbalanced
+    detail: |-
+      <table class="lc-table"><thead><tr><th>Model</th><th>Experts</th><th>Per token</th><th>Parameters: total / per token</th></tr></thead><tbody>
+      <tr><td>Mixtral 8x7B[@6]</td><td>8</td><td>2</td><td>47B / 13B</td></tr>
+      <tr><td>DeepSeek-V3[@1]</td><td>256 + 1 shared</td><td>8 + 1 shared</td><td>671B / 37B</td></tr>
+      </tbody></table>
+      <p class="lc-note">In the standard architecture the FFN accounts for about 2/3 of the parameters of each layer, and each token passes through it independently, so experts can be selected per token. Every token passes through the shared expert[@1].</p>
+      <p class="lc-note">At the same compute per token, Switch-Base with 64 experts reaches at step 60k the quality that dense T5-Base reaches at step 450k; adding more experts gives diminishing returns[@4].</p>
+    to: mem
+    to_why: More experts, larger total parameter count
+    after: |-
+      With the expert size and the number of experts per token fixed, adding experts does not add compute, but the parameters and the training state grow with the number of experts and take more and more memory.
+  - id: ep
+    wall: mem
+    problem: All experts together do not fit
+    method: EP
+    why: |-
+      At 16 bytes per parameter, the training state of DeepSeek-V3 is about 10.7 TB, and the routed experts make up about 97% of the total parameters, so the experts cannot all be placed on one GPU. With ZeRO-3 sharding, each layer must fetch all 256 of its experts, while each token uses only 8 of them.
+    techs:
+    - name: EP
+      how: |-
+        Each of the $$n$$ GPUs in an EP group stores $$E/n$$ whole experts[@3]. Dispatch sends each token to the GPUs of its selected experts, and combine sends the outputs back. The communication volume grows with the number of tokens and does not depend on the total parameter count.
+      cost: 2 all-to-alls per MoE layer in each of the forward and backward passes
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-moe/expert-routing.en.svg" alt="A token is dispatched to the selected experts, and the outputs return via combine" loading="lazy"><figcaption>EP places whole experts on different GPUs; what travels back and forth is the tokens and the expert outputs.</figcaption></figure>
+      <p class="lc-note">ZeRO-3 communication scales with the total parameter count $$\Phi$$[@7], and compute with the activated parameters per token, $$\Phi_\text{act}$$. At the same number of replicas, the ratio of communication to compute is $$\Phi/\Phi_\text{act}$$ times that of a dense model with the same parameter count, about 18 times for DeepSeek-V3, so the limit on the number of replicas drops to about 1/18.</p>
+      <p class="lc-note">DeepSeek-V3 was trained on 2048 H800s with 16-way PP, 64-way EP and ZeRO-1 data parallelism, without TP[@1].</p>
+    to: move
+    to_why: Tokens are sent and received across nodes
+    after: |-
+      DeepSeek-V3 uses 64-way EP: the 256 routed experts of each MoE layer are spread over 64 GPUs, 4 per GPU. One EP group spans 8 nodes, so tokens are sent and received over the inter-node network.
+  - id: a2a
+    wall: move
+    link: inter-node
+    problem: Heavy inter-node token traffic
+    method: Node-limited routing, FP8 dispatch
+    why: |-
+      Dispatch and combine cross nodes over 50 GB/s InfiniBand (IB); within a node, NVLink provides 160 GB/s[@1]. Without a limit, the 8 routed experts of a token can be on 8 nodes, and up to 7 copies go over IB.
+    techs:
+    - name: Node-limited routing
+      how: |-
+        The router selects 4 nodes by the sum of the 2 highest expert scores on each node, then selects the top-8 within them[@1]. A token goes over IB only once per target node and is then forwarded over NVLink, so at most 4 copies cross nodes.
+      cost: narrower choice of experts
+    - name: FP8 dispatch
+      how: |-
+        The up-projection uses an FP8 matrix multiplication, so its input must be quantized to FP8. This step is moved before dispatch, cutting each element from 2 bytes to 1[@1]. Combine stays in BF16.
+      cost: numerical error
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-moe/node-dispatch.en.svg" alt="Cross-node dispatch sends to each target node, then NVLink forwards to the selected experts" loading="lazy"><figcaption>If several experts a token selects are on the same target node, only one copy is sent to that node over IB.</figcaption></figure>
+      <p class="lc-note">NVLink is about 3.2 times as fast as IB, so as long as each token selects on average no more than 3.2 experts per target node, forwarding over NVLink adds no time[@1].</p>
+      <p class="lc-note">With both measures, at most $$4 \times 7168 \times (1 + 2)$$ bytes per token cross IB per layer in the forward pass, about 86 KB: 4 remote nodes, hidden dimension 7168[@1], 1 byte per element for dispatch and 2 bytes for combine.</p>
+    to: move
+    to_why: Transfers still block the same batch's compute
+    after: |-
+      There are fewer bytes on IB, but all-to-all is still on the critical path: the same micro-batch must wait for it to finish before it can continue computing.
+  - id: dualpipe
+    wall: move
+    link: inter-node
+    problem: Compute waits for all-to-all
+    method: DualPipe
+    why: |-
+      The technical report states that cross-node EP brings the ratio of compute time to communication time to about 1:1[@1]. The result of dispatch is the input of the expert computation, and the result of combine is the input of the next layer, so within one micro-batch communication and compute cannot overlap.
+    techs:
+    - name: DualPipe
+      how: |-
+        Each chunk is divided into attention, dispatch, MLP and combine. Forward and backward chunks of different micro-batches are paired and interleaved, so one computes while the other communicates[@1].
+      cost: two copies of the parameters; 20 SMs for communication
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-moe/dualpipe.en.svg" alt="Forward dispatch of one micro-batch overlaps the backward MLP of another, and backward dispatch overlaps forward MLP" loading="lazy"><figcaption>While the forward MLP waits for its own dispatch, another micro-batch is computing its backward MLP.</figcaption></figure>
+      <p class="lc-note">A chunk is the forward or backward pass of one micro-batch on one PP stage[@1]. In a backward chunk, attention and MLP are further split into the gradients with respect to the input and to the parameters, as in zero bubble. Micro-batches are fed from both ends of the pipeline at once, so the bubble is smaller than with 1F1B and zero bubble (ZB1P); the numbers of PP stages and micro-batches must be divisible by 2. The communication kernels take 20 of the 132 SMs of an H800, about 15%[@1].</p>
+    to: calc
+    to_why: Busiest GPU sets each layer's time
+    after: |-
+      Once the all-to-all and PP communication are overlapped by compute, compute determines the time of each layer. In an EP group each expert is on only one GPU, so the expert part waits until the GPU that received the most tokens finishes.
+  - id: balance
+    wall: calc
+    problem: Unbalanced expert load
+    method: Expert capacity, auxiliary loss, auxiliary-loss-free balancing
+    why: |-
+      When one GPU receives 2 times the average number of tokens, the expert part of that layer takes about 2 times as long as when balanced, and the other GPUs wait. Without a constraint, experts that are selected more often train faster and are then selected even more, and the router converges to always selecting the same few experts[@2].
+    techs:
+    - name: Expert capacity
+      how: |-
+        Each expert processes at most the average load multiplied by the capacity factor[@4]. Tokens beyond that skip this expert's computation and reach the next layer through the residual connection and the other experts they selected.
+      cost: tokens are dropped, and unfilled reserved capacity is wasted
+    - name: Auxiliary loss
+      how: |-
+        A term $$\alpha \cdot E \cdot \sum_i f_i P_i$$ is added to the training objective[@4]: the more tokens an expert receives, the more the router's probability for it is penalized; $$\alpha$$ controls the strength of the penalty.
+      cost: |-
+        its gradients conflict with the language-modeling objective[@5], and quality drops when $$\alpha$$ is too large
+    - name: Auxiliary-loss-free balancing
+      how: |-
+        Each expert's bias is added to its score only when selecting the top-k and does not enter the loss[@5]. At each step the load is counted over the whole batch, and the bias of an overloaded expert is decreased by $$\gamma$$ and that of an underloaded expert increased by $$\gamma$$. DeepSeek-V3 relies mainly on this and drops no tokens[@1].
+      cost: the router does not select experts strictly by score
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-moe/expert-load.en.svg" alt="With unbalanced load the other GPUs wait for the busiest one; with balanced load all GPUs finish together" loading="lazy"><figcaption>When GPU 1 receives twice the average number of tokens, the other GPUs finish and wait, and the expert part of the layer takes about twice as long as with balanced load.</figcaption></figure>
+      <p class="lc-note">$$f_i$$ is the fraction of tokens assigned to expert $$i$$, and $$P_i$$ is the average probability the router gives to expert $$i$$.</p>
+      <p class="lc-note">Switch Transformer uses both expert capacity and the auxiliary loss, and typically drops fewer than 1% of tokens[@4]. DeepSeek-V3 adds a sequence-wise auxiliary loss with $$\alpha = 0.0001$$ to prevent extreme imbalance within a single sequence[@1].</p>
+tail: |-
+  ## References {#sources}
+
+  <ol class="lc-refs" markdown="0">
+  <li><span class="topic">DeepSeek-V3 parameters and expert configuration, training parallelism and cluster network, node-limited routing, FP8 dispatch, DualPipe, load balancing</span>: DeepSeek-AI, <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 Technical Report</a>, 2024</li>
+  <li><span class="topic">MoE; self-reinforcing imbalance</span>: Shazeer et al., <a href="https://arxiv.org/abs/1701.06538">Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer</a>, ICLR 2017</li>
+  <li><span class="topic">EP</span>: Lepikhin et al., <a href="https://arxiv.org/abs/2006.16668">GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding</a>, ICLR 2021</li>
+  <li><span class="topic">Expert capacity, auxiliary loss, effect of adding experts at fixed compute</span>: Fedus et al., <a href="https://arxiv.org/abs/2101.03961">Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity</a>, JMLR 2022</li>
+  <li><span class="topic">Conflict between auxiliary-loss gradients and the language-modeling objective; auxiliary-loss-free balancing</span>: Wang et al., <a href="https://arxiv.org/abs/2408.15664">Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts</a>, 2024</li>
+  <li><span class="topic">Mixtral parameters and architecture</span>: Jiang et al., <a href="https://arxiv.org/abs/2401.04088">Mixtral of Experts</a>, 2024</li>
+  <li><span class="topic">ZeRO-3 communication volume</span>: Rajbhandari et al., <a href="https://arxiv.org/abs/1910.02054">ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</a>, SC 2020</li>
+  </ol>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 278" role="img" aria-labelledby="title desc">
+  <title id="title">Timing of serialized transfer and layer-wise transfer</title>
+  <desc id="desc">Serialized transfer starts after prefill ends. With layer-wise transfer, the KV cache of layer i can be sent while layer i+1 is computed; the transfer of the last layer still comes after prefill ends.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29 }
+    .head { font-weight: 600 }
+    .center { text-anchor: middle }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .guide { fill: none; stroke: #827d75 }
+  </style>
+  <rect class="calc" x="5" y="6" width="14" height="14" rx="2"/>
+  <text x="26" y="19">Prefill compute</text>
+  <rect class="move" x="130" y="6" width="14" height="14" rx="2"/>
+  <text x="151" y="19">KV cache transfer</text>
+  <text x="275" y="19">Time</text>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <path class="guide" d="M312 13h41" marker-end="url(#tip)"/>
+  <path class="guide" stroke-dasharray="3 3" d="M206 43V252"/>
+  <text x="215" y="53">Prefill ends</text>
+
+  <text class="head" x="5" y="53">Serialized transfer</text>
+  <rect class="calc" x="5" y="65" width="201" height="31" rx="3"/>
+  <text class="center" x="105" y="86">All layers</text>
+  <rect class="move" x="206" y="103" width="149" height="31" rx="3"/>
+  <text class="center" x="280" y="124">All layers</text>
+
+  <text class="head" x="5" y="151">Layer-wise transfer</text>
+  <text x="5" y="168" style="font-size:14px">(schematic)</text>
+  <g class="center">
+    <rect class="calc" x="5" y="176" width="54" height="31" rx="3"/>
+    <rect class="calc" x="59" y="176" width="62" height="31" rx="3"/>
+    <rect class="calc" x="151" y="176" width="55" height="31" rx="3"/>
+    <text x="32" y="197">1</text>
+    <text x="90" y="197">2</text>
+    <text x="136" y="197">…</text>
+    <text x="178" y="197">Last</text>
+    <path class="guide" d="M59 207v10m62-10v10"/>
+    <rect class="move" x="59" y="217" width="46" height="31" rx="3"/>
+    <rect class="move" x="121" y="217" width="46" height="31" rx="3"/>
+    <rect class="move" x="206" y="217" width="46" height="31" rx="3"/>
+    <text x="82" y="238">1</text>
+    <text x="144" y="238">2</text>
+    <text x="186" y="238">…</text>
+    <text x="229" y="238">Last</text>
+  </g>
+  <path class="guide" d="M206 254v5h46v-5m0 5h11"/>
+  <text x="269" y="265">Still waits</text>
+</svg>

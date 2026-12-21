@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 199" role="img" aria-labelledby="title desc">
+  <title id="title">The all-reduce of the first bucket overlaps with the backward pass; the bucket that contains the gradients of the first layer is sent last</title>
+  <desc id="desc">In the figure, the first bucket can be sent as soon as it holds the gradients of the last few layers; the bucket that contains the gradients of the first layer is ready only when the backward pass ends.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .small { font-size: 13px }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #948e85; stroke-dasharray: 4 3 }
+    .box { fill: none; stroke: #948e85 }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="40" y="20">Time</text>
+  <path class="line" d="M84 15H354" marker-end="url(#tip)"/>
+  <text x="42" y="66" class="head">Backward</text>
+  <rect class="calc" x="84" y="45" width="69" height="30" rx="3"/>
+  <text x="118.5" y="64.8" class="small">Last layer</text>
+  <rect class="calc" x="153" y="45" width="35" height="30" rx="3"/>
+  <text x="170.5" y="65.3">…</text>
+  <rect class="calc" x="188" y="45" width="72" height="30" rx="3"/>
+  <text x="224" y="64.8" class="small">First layer</text>
+  <path class="dash" d="M153 75v31M260 75v31" />
+  <text x="46" y="127" class="blue">all-reduce</text>
+  <rect class="move" x="153" y="106" width="83" height="30" rx="3"/>
+  <text x="194.5" y="125.8" class="blue small">First bucket</text>
+  <rect class="move" x="236" y="106" width="24" height="30" rx="3"/>
+  <text x="248" y="126.3" class="blue">…</text>
+  <rect class="move" x="260" y="106" width="95" height="30" rx="3"/>
+  <text x="307.5" y="125.8" class="blue small">Last bucket</text>
+  <path class="box" d="M153 145v8H256v-8M263 145v8h92v-8" />
+  <text x="204" y="176">Overlapped</text>
+  <text x="309" y="176">No overlap</text>
+</svg>

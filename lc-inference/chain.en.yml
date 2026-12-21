@@ -1,0 +1,112 @@
+lead: |-
+  The training part ends with <a href="/notes/lc-moe/">Chapter 5</a>. This chapter turns to inference and is <a href="/notes/logic-chain/#m5">the One instance module of the main line</a>. Its scope is what happens inside one instance: the KV cache and batching. The goal is to lower the latency of each request and raise the throughput of each GPU.
+aliases:
+- batch-limit
+segments:
+- title: ""
+  id: chain
+  steps:
+  - id: kv-cache
+    wall: calc
+    problem: Each step recomputes the context
+    method: KV cache
+    why: |-
+      To generate each token, attention needs the K and V of all earlier positions, and these do not change when a new token is added. Without storing them, every step feeds the input and all generated tokens through the model again, and the compute of each step grows with the length of the context.
+    techs:
+    - name: KV cache
+      how: |-
+        The K and V of every layer are stored, so each request feeds only 1 new token per step. With a context of 4096 tokens, the KV cache of one Llama 2 7B request is about 2.1 GB.
+      cost: memory that grows with length, 512 KiB per token for Llama 2 7B
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-inference/kv-cache.en.svg" alt="At step t all positions are recomputed without stored K and V; with the KV cache only the new token is computed" loading="lazy"><figcaption>The KV cache stores the K and V of earlier positions, so each step computes only the new token and reads the stored K and V.</figcaption></figure>
+      <div class="lc-formula">\[ q_\text{KV} = 2 \times L \times n_\text{kv} \times d_h \times s \]<p class="fnote">$$q_\text{KV}$$: bytes of KV cache per token; 2: one copy each for K and V; $$L$$: number of layers; $$n_\text{kv}$$: number of K and V heads per layer; $$d_h$$: dimension of each head; $$s$$: bytes per number (2 for BF16). Llama 2 7B: $$2 \times 32 \times 32 \times 128 \times 2$$ bytes[@3,4], that is, 512 KiB.</p></div>
+    to: move
+    to_why: One token per step, but all weights are read
+    after: |-
+      Each step computes only 1 token but reads all weights from GPU memory once, 13.5 GB for Llama 2 7B. With a small batch, most of the time goes to reading weights.
+  - id: batching
+    wall: move
+    link: HBM
+    problem: Weight reads serve few requests
+    method: Continuous batching
+    why: |-
+      In decode, a linear layer does 2 FLOP (one multiply-add) for every 2 bytes of BF16 weight it reads; with $$b$$ requests computed together, the arithmetic intensity is about $$b$$ FLOP/byte. The H100 needs about 295 FLOP/byte to use its full compute[@1]; at batch size 1 it uses less than 1%.
+    techs:
+    - name: Continuous batching
+      how: |-
+        Several requests are computed together and share one read of the weights. At every step, Orca lets finished requests leave and fills the freed slots with queued requests; attention is computed per request, and the other operations are batched[@9]. On GPT-3 175B, its throughput at the same latency is 36.9 times that of FasterTransformer[@9].
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-inference/continuous-batch.en.svg" alt="A leaves at the end of the current step; C joins in the next step and is batched with B" loading="lazy"><figcaption>After request A finishes, the queued request C joins in the next step and shares one weight read with B, without waiting for B to finish generating.</figcaption></figure>
+    to: mem
+    to_why: More concurrent requests, more KV cache
+    after: |-
+      Increasing $$b$$ leaves the bytes of weights read unchanged, but the KV cache of each request takes its own share of GPU memory. When memory is reserved for the maximum length of each request, the unused part cannot be given to new requests either.
+  - id: paged
+    wall: mem
+    problem: KV cache over-reserved
+    method: PagedAttention
+    why: |-
+      For Llama 2 7B with a context of 4096 tokens, the KV cache of one full-length request is 2.1 GB; after the 13.5 GB of weights, an 80 GB H100 holds at most 30 such requests[@1]. With reservation for the maximum length, a short request also takes 2.1 GB.
+    techs:
+    - name: PagedAttention
+      how: |-
+        The KV cache is allocated in fixed-size blocks (16 tokens per block by default). Blocks need not be contiguous in GPU memory; a block table maps them, and waste is limited to the last block[@10]. In the vLLM paper, useful data takes about 96% of the KV cache space, against about 20% to 38% in earlier systems[@10].
+        <figure class="fig"><img src="/assets/notes/lc-inference/kv-blocks.en.svg" alt="The block tables of sequences A and B point to the same prefix block; their last blocks are scattered in GPU memory" loading="lazy"><figcaption>The block tables of PagedAttention let two sequences share one physical prefix block; unused space inside blocks appears only in the last block of each sequence.</figcaption></figure>
+      cost: an attention kernel about 20% to 26% slower[@10]
+    - name: Copy-on-write sharing
+      how: |-
+        In parallel sampling and beam search, several sequences have the same prefix. Their block tables point to the same physical block, and the block is copied before it is written[@10]. Beam search on OPT 13B saves 37.6% to 55.2% of KV cache memory[@10].
+    - name: GQA / MLA
+      how: |-
+        <span id="kv-heads"></span>These change the attention structure to reduce the KV cache per token[@6,7]. They are adopted in pre-training, or applied to a trained model by further training (the GQA paper converts MHA checkpoints to GQA with about 5% of the pre-training compute[@6]). Llama 3 8B uses GQA with 8 groups[@5]: 128 KiB per token, 1/4 of MHA with the same structure. The MLA of DeepSeek-V3 takes about 69 KiB per token[@8]; MHA with the same structure takes 3.8 MiB.
+    to: move
+    to_why: Larger batch, more KV cache read per step
+    after: |-
+      With a larger batch, the bytes of KV cache read exceed the bytes of weights read. Each request reads only its own KV cache, so this read cannot be shared. The 30 full-length requests of the example above read about 64 GB of KV cache per step, against 13.5 GB of weights.
+  - id: per-step
+    wall: move
+    link: HBM
+    problem: Too many bytes read per step
+    method: Quantization, speculative decoding
+    why: |-
+      Each decode step reads all weights and the KV cache once, so the generation time of a request is about number of steps × bytes read per step ÷ achieved bandwidth, and the three factors can be optimized separately. When only the latency of a single request matters, this step can follow <a href="#kv-cache">step 1</a> directly.
+    techs:
+    - name: Quantization
+      how: |-
+        Reduces the bytes read per step. Weights go from BF16 to INT4 (GPTQ, AWQ), about 1/4 of the size[@12,13]; the Tensor Cores of the H100 do not support INT4[@2], so weights are converted back to BF16 after they are read. KV cache goes from BF16 to FP8[@14], half the size, which raises the limit of the example above from 30 to 61 requests.
+      cost: numerical error
+    - name: Speculative decoding
+      how: |-
+        Reduces the number of steps. A smaller draft model first generates $$k$$ candidates, and the original model verifies $$k + 1$$ positions in one forward pass; the acceptance rule guarantees that the output distribution is the same as with token-by-token generation[@15]. On T5-XXL it is 2 to 3 times faster[@15].
+      cost: extra compute to verify the candidates, and smaller gains at large batch sizes
+    - name: Flash-Decoding
+      how: |-
+        Raises the achieved bandwidth. In decode the query length is 1; with a long context and a small batch, FlashAttention creates fewer units of work than there are SMs. Flash-Decoding splits the KV cache into chunks along the sequence length so that more SMs read at the same time, and combines the partial outputs of the chunks by log-sum-exp, which leaves the result unchanged[@11].
+    to: calc
+    to_why: Decode is faster; long prefill is not
+    after: |-
+      When several requests share a GPU, each decode step becomes faster, but the prefill of a long input does not. When a long prefill is inserted, the other requests wait in that step until it finishes.
+  next:
+    slug: lc-serving
+    title: Serving cluster
+    id: pd
+tail: |-
+  ## References {#sources}
+
+  <ol class="lc-refs" markdown="0">
+  <li><span class="topic">Compute, memory capacity and bandwidth of the H100</span>: NVIDIA, <a href="https://www.nvidia.com/en-us/data-center/h100/">H100 Tensor Core GPU product specifications (SXM)</a></li>
+  <li><span class="topic">Data types supported by the Tensor Cores of the H100</span>: NVIDIA, <a href="https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/">NVIDIA Hopper Architecture In-Depth</a>, 2022</li>
+  <li><span class="topic">Structure of Llama 2 7B (32 layers, width 4096, 32 heads)</span>: Touvron et al., <a href="https://arxiv.org/abs/2302.13971">LLaMA: Open and Efficient Foundation Language Models</a>, 2023</li>
+  <li><span class="topic">Llama 2 7B does not use GQA</span>: Touvron et al., <a href="https://arxiv.org/abs/2307.09288">Llama 2: Open Foundation and Fine-Tuned Chat Models</a>, 2023</li>
+  <li><span class="topic">Structure of Llama 3 8B and its GQA</span>: Llama Team, <a href="https://arxiv.org/abs/2407.21783">The Llama 3 Herd of Models</a>, 2024</li>
+  <li><span class="topic">GQA</span>: Ainslie et al., <a href="https://arxiv.org/abs/2305.13245">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a>, EMNLP 2023</li>
+  <li><span class="topic">MLA</span>: DeepSeek-AI, <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model</a>, 2024</li>
+  <li><span class="topic">Structure of DeepSeek-V3 and the KV cache per token of MLA</span>: DeepSeek-AI, <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 Technical Report</a>, 2024</li>
+  <li><span class="topic">Continuous batching (iteration-level scheduling, selective batching)</span>: Yu et al., <a href="https://www.usenix.org/conference/osdi22/presentation/yu">Orca: A Distributed Serving System for Transformer-Based Generative Models</a>, OSDI 2022</li>
+  <li><span class="topic">PagedAttention, copy-on-write sharing</span>: Kwon et al., <a href="https://arxiv.org/abs/2309.06180">Efficient Memory Management for Large Language Model Serving with PagedAttention</a>, SOSP 2023</li>
+  <li><span class="topic">Flash-Decoding</span>: Dao et al., <a href="https://pytorch.org/blog/flash-decoding/">Flash-Decoding for long-context inference (PyTorch blog)</a>, 2023</li>
+  <li><span class="topic">GPTQ</span>: Frantar et al., <a href="https://arxiv.org/abs/2210.17323">GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers</a>, ICLR 2023</li>
+  <li><span class="topic">AWQ</span>: Lin et al., <a href="https://arxiv.org/abs/2306.00978">AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration</a>, MLSys 2024</li>
+  <li><span class="topic">FP8 KV cache</span>: vLLM, <a href="https://docs.vllm.ai/en/latest/features/quantization/quantized_kvcache.html">Quantized KV Cache</a></li>
+  <li><span class="topic">Speculative decoding</span>: Leviathan et al., <a href="https://arxiv.org/abs/2211.17192">Fast Inference from Transformers via Speculative Decoding</a>, ICML 2023</li>
+  </ol>

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 290" role="img" aria-labelledby="title desc">
+  <title id="title">Forward dispatch of one micro-batch overlaps the backward MLP of another, and backward dispatch overlaps forward MLP</title>
+  <desc id="desc">While the forward MLP waits for its own dispatch, another micro-batch is computing its backward MLP.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .sm { font-size: 14px }
+    .muted { fill: #625e58 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #948e85; stroke-dasharray: 4 3 }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="109.5" y="22" class="head sm">Forward of one micro-batch</text>
+  <rect class="calc" x="3" y="39" width="78" height="30" rx="3"/>
+  <text x="42" y="59.3">attention</text>
+  <path class="line" d="M81 54h12" marker-end="url(#tip)"/>
+  <rect class="move" x="95" y="39" width="78" height="30" rx="3"/>
+  <text x="134" y="59.3" class="blue">dispatch</text>
+  <path class="line" d="M173 54h13" marker-end="url(#tip)"/>
+  <rect class="calc" x="188" y="39" width="77" height="30" rx="3"/>
+  <text x="226.5" y="59.3">MLP</text>
+  <path class="line" d="M265 54h12" marker-end="url(#tip)"/>
+  <rect class="move" x="279" y="39" width="78" height="30" rx="3"/>
+  <text x="318" y="59.3" class="blue">combine</text>
+  <text x="180" y="112" class="head sm">Interleaved with another micro-batch's backward</text>
+  <text x="34" y="159">Compute</text>
+  <rect class="calc" x="72" y="138" width="172" height="30" rx="3"/>
+  <text x="158" y="158.3">Backward MLP</text>
+  <rect class="calc" x="244" y="138" width="112" height="30" rx="3"/>
+  <text x="300" y="158.3">Forward MLP</text>
+  <text x="34" y="206">Comm.</text>
+  <rect class="move" x="72" y="185" width="131" height="30" rx="3"/>
+  <text x="137.5" y="205" class="blue sm">Forward dispatch</text>
+  <rect class="move" x="203" y="185" width="153" height="30" rx="3"/>
+  <text x="279.5" y="205" class="blue sm">Backward dispatch</text>
+  <path class="dash" d="M203 168v16M244 169v16" />
+  <text x="34" y="248">Time</text>
+  <path class="line" d="M72 243H355" marker-end="url(#tip)"/>
+  <text x="182" y="281" class="muted">Backward MLP: input and parameter gradients</text>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 304" role="img" aria-labelledby="title desc">
+  <title id="title">Waiting between GPU and environments under per-turn synchronization and per-trajectory asynchronous scheduling</title>
+  <desc id="desc">With per-turn synchronization, the GPU waits for all environments to return; with per-trajectory scheduling, the GPU can generate tokens for B and other trajectories while A waits.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #948e85; stroke-dasharray: 4 3 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="5" y="22" class="head" style="text-anchor:start">Per-turn sync</text>
+  <text x="292" y="22">Time</text>
+  <path class="line" d="M318 17h35" marker-end="url(#tip)"/>
+  <text x="28" y="61">GPU</text>
+  <text x="28" y="105">CPU</text>
+  <rect class="calc" x="57" y="40" width="100" height="30" rx="3"/>
+  <text x="107" y="60.3">This turn</text>
+  <rect class="dash" x="157" y="40" width="98" height="30" rx="3"/>
+  <text x="206" y="60.3">Wait</text>
+  <rect class="calc" x="255" y="40" width="100" height="30" rx="3"/>
+  <text x="305" y="60.3">Next turn</text>
+  <rect class="store" x="157" y="84" width="98" height="30" rx="3"/>
+  <text x="206" y="104.3">Environment</text>
+  <path class="line" d="M144 70l21 13" marker-end="url(#tip)"/>
+  <path class="line" d="M248 84l20-13" marker-end="url(#tip)"/>
+  <text x="5" y="163" class="head" style="text-anchor:start">Environment-level asynchrony</text>
+  <text x="28" y="203">GPU</text>
+  <text x="28" y="255">CPU</text>
+  <rect class="calc" x="57" y="182" width="100" height="30" rx="3"/>
+  <text x="107" y="202.3">Trajectory A</text>
+  <rect class="calc" x="157" y="182" width="98" height="30" rx="3"/>
+  <text x="206" y="202.3">B and others</text>
+  <rect class="calc" x="255" y="182" width="100" height="30" rx="3"/>
+  <text x="305" y="202.3">Continue A</text>
+  <rect class="store" x="157" y="253" width="98" height="30" rx="3"/>
+  <text x="206" y="273.3">Env. of A</text>
+  <rect class="store" x="255" y="253" width="98" height="30" rx="3"/>
+  <text x="304" y="273.3">Env. of B</text>
+  <path class="line" d="M145 212l21 39" marker-end="url(#tip)"/>
+  <path class="line" d="M225 253l60-40" marker-end="url(#tip)"/>
+  <path class="line" d="M237 212l18 12m14 9l27 18" marker-end="url(#tip)"/>
+</svg>

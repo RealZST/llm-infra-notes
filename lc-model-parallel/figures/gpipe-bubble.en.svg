@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 312" role="img" aria-labelledby="title desc">
+  <title id="title">Forward pass of a 4-stage pipeline: the micro-batch each stage processes in every time unit, for m = 1 and m = 4</title>
+  <desc id="desc">The number in a cell is the micro-batch; dashed cells are idle. Raising m from 1 to 4 lowers idle time from 75% to 43%.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .small { font-size: 13px }
+    .muted { fill: #625e58 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #b9b4ab; stroke-dasharray: 4 3 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="#625e58" d="M0 0l8 4-8 4z"/></marker>
+    <marker id="btip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="oklch(0.45 0.11 250)" d="M0 0l8 4-8 4z"/></marker>
+  </defs>
+  <text x="5" y="22" class="head" style="text-anchor:start">m = 1</text>
+  <text x="355" y="22" style="text-anchor:end">Idle 75%</text>
+  <text x="30" y="50">S1</text>
+  <rect class="calc" x="62" y="34" width="40" height="22" rx="3"/>
+  <text x="82.0" y="50" class="small">1</text>
+  <rect class="dash" x="104" y="34" width="40" height="22" rx="3"/>
+  <rect class="dash" x="146" y="34" width="40" height="22" rx="3"/>
+  <rect class="dash" x="188" y="34" width="40" height="22" rx="3"/>
+  <text x="30" y="76">S2</text>
+  <rect class="dash" x="62" y="60" width="40" height="22" rx="3"/>
+  <rect class="calc" x="104" y="60" width="40" height="22" rx="3"/>
+  <text x="124.0" y="76" class="small">1</text>
+  <rect class="dash" x="146" y="60" width="40" height="22" rx="3"/>
+  <rect class="dash" x="188" y="60" width="40" height="22" rx="3"/>
+  <text x="30" y="102">S3</text>
+  <rect class="dash" x="62" y="86" width="40" height="22" rx="3"/>
+  <rect class="dash" x="104" y="86" width="40" height="22" rx="3"/>
+  <rect class="calc" x="146" y="86" width="40" height="22" rx="3"/>
+  <text x="166.0" y="102" class="small">1</text>
+  <rect class="dash" x="188" y="86" width="40" height="22" rx="3"/>
+  <text x="30" y="128">S4</text>
+  <rect class="dash" x="62" y="112" width="40" height="22" rx="3"/>
+  <rect class="dash" x="104" y="112" width="40" height="22" rx="3"/>
+  <rect class="dash" x="146" y="112" width="40" height="22" rx="3"/>
+  <rect class="calc" x="188" y="112" width="40" height="22" rx="3"/>
+  <text x="208.0" y="128" class="small">1</text>
+  <text x="5" y="164" class="head" style="text-anchor:start">m = 4</text>
+  <text x="355" y="164" style="text-anchor:end">Idle 43%</text>
+  <text x="30" y="192">S1</text>
+  <rect class="calc" x="62" y="176" width="40" height="22" rx="3"/>
+  <text x="82.0" y="192" class="small">1</text>
+  <rect class="calc" x="104" y="176" width="40" height="22" rx="3"/>
+  <text x="124.0" y="192" class="small">2</text>
+  <rect class="calc" x="146" y="176" width="40" height="22" rx="3"/>
+  <text x="166.0" y="192" class="small">3</text>
+  <rect class="calc" x="188" y="176" width="40" height="22" rx="3"/>
+  <text x="208.0" y="192" class="small">4</text>
+  <rect class="dash" x="230" y="176" width="40" height="22" rx="3"/>
+  <rect class="dash" x="272" y="176" width="40" height="22" rx="3"/>
+  <rect class="dash" x="314" y="176" width="40" height="22" rx="3"/>
+  <text x="30" y="218">S2</text>
+  <rect class="dash" x="62" y="202" width="40" height="22" rx="3"/>
+  <rect class="calc" x="104" y="202" width="40" height="22" rx="3"/>
+  <text x="124.0" y="218" class="small">1</text>
+  <rect class="calc" x="146" y="202" width="40" height="22" rx="3"/>
+  <text x="166.0" y="218" class="small">2</text>
+  <rect class="calc" x="188" y="202" width="40" height="22" rx="3"/>
+  <text x="208.0" y="218" class="small">3</text>
+  <rect class="calc" x="230" y="202" width="40" height="22" rx="3"/>
+  <text x="250.0" y="218" class="small">4</text>
+  <rect class="dash" x="272" y="202" width="40" height="22" rx="3"/>
+  <rect class="dash" x="314" y="202" width="40" height="22" rx="3"/>
+  <text x="30" y="244">S3</text>
+  <rect class="dash" x="62" y="228" width="40" height="22" rx="3"/>
+  <rect class="dash" x="104" y="228" width="40" height="22" rx="3"/>
+  <rect class="calc" x="146" y="228" width="40" height="22" rx="3"/>
+  <text x="166.0" y="244" class="small">1</text>
+  <rect class="calc" x="188" y="228" width="40" height="22" rx="3"/>
+  <text x="208.0" y="244" class="small">2</text>
+  <rect class="calc" x="230" y="228" width="40" height="22" rx="3"/>
+  <text x="250.0" y="244" class="small">3</text>
+  <rect class="calc" x="272" y="228" width="40" height="22" rx="3"/>
+  <text x="292.0" y="244" class="small">4</text>
+  <rect class="dash" x="314" y="228" width="40" height="22" rx="3"/>
+  <text x="30" y="270">S4</text>
+  <rect class="dash" x="62" y="254" width="40" height="22" rx="3"/>
+  <rect class="dash" x="104" y="254" width="40" height="22" rx="3"/>
+  <rect class="dash" x="146" y="254" width="40" height="22" rx="3"/>
+  <rect class="calc" x="188" y="254" width="40" height="22" rx="3"/>
+  <text x="208.0" y="270" class="small">1</text>
+  <rect class="calc" x="230" y="254" width="40" height="22" rx="3"/>
+  <text x="250.0" y="270" class="small">2</text>
+  <rect class="calc" x="272" y="254" width="40" height="22" rx="3"/>
+  <text x="292.0" y="270" class="small">3</text>
+  <rect class="calc" x="314" y="254" width="40" height="22" rx="3"/>
+  <text x="334.0" y="270" class="small">4</text>
+  <text x="30" y="300">Time</text>
+  <path class="line" d="M62 295H352" marker-end="url(#tip)"/>
+</svg>

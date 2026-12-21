@@ -1,0 +1,13 @@
+slug: lc-serving
+book: logic-chain
+chapter: 7
+date: 2026-12-15
+zh:
+  title: "推理集群：P/D 分离、KV cache 的复用与 MoE 的部署"
+  summary: "prefill 与 decode 分到两组 GPU 之后，瓶颈依次落在 KV cache 的跨节点传输、相同前缀的重复 prefill、前缀的 KV cache 的显存容量和取回 KV cache 的时间上，P/D 配比与早拒绝处理两组的负载；MoE 模型的 decode 用大规模 EP 让多个 GPU 的 token 共用 expert 权重，attention 用 DP 消除 KV cache 的重复，AFD 把 attention 与 expert 分成两个池。"
+en:
+  title: "Serving Cluster: Disaggregated Prefill/Decode, KV Cache Reuse and MoE Deployment"
+  summary: "Once prefill and decode run on two groups of GPUs, the bottleneck falls in turn on the inter-node transfer of the KV cache, the repeated prefill of identical prefixes, the memory capacity for the KV cache of prefixes and the time to fetch KV cache; the P/D ratio and early rejection handle the load of the two groups. For MoE models, decode uses large-scale EP so that the tokens of many GPUs share the expert weights, DP attention removes the duplicated KV cache, and AFD splits attention and experts into two pools."
+# post.zh.md is generated: edit chain.zh.yml, then run scripts/build-chain.py.
+wide: true
+wide_figures: []

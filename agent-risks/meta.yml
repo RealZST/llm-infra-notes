@@ -1,0 +1,9 @@
+slug: agent-risks
+date: 2026-12-21
+zh:
+  title: "Agent 的风险与防护：从单个 agent 到 agent 团队"
+  summary: "Agent 的能力对应哪些风险，四层防护（rules、scope、gatekeeper、isolation）的机制与局限，以及多 agent 协作时防护在哪里失效。"
+en:
+  title: "Agent Risks and Guards: A Survey of Single Agents and Agent Teams"
+  summary: "The risks that an agent's capabilities open, the mechanism and limits of four guard layers (rules, scope, gatekeeper, isolation), and where the guards fail when agents work together."
+wide: true

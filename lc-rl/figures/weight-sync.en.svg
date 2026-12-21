@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 309" role="img" aria-labelledby="title desc">
+  <title id="title">Gather and broadcast through training-side rank 0 compared with cross writes between the shards of both sides</title>
+  <desc id="desc">With gather and broadcast, all parameters pass through the one NIC of training-side rank 0; with writes that follow the transfer schedule, the NICs of all training GPUs transfer at the same time.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .dash { fill: none; stroke: #948e85; stroke-dasharray: 4 3 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="oklch(0.45 0.11 250)" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="86" y="22" class="head">Gather and broadcast</text>
+  <text x="268" y="22" class="head">Scheduled P2P writes</text>
+  <path class="dash" d="M176 36V301" />
+  <text x="85" y="70">Training GPUs</text>
+  <text x="269" y="70">Training GPUs</text>
+  <rect class="store" x="4" y="83" width="44" height="30" rx="3"/>
+  <text x="26" y="103.3">GPU</text>
+  <rect class="move" x="56" y="83" width="60" height="30" rx="3"/>
+  <text x="86" y="103.3" class="blue">rank 0</text>
+  <rect class="store" x="124" y="83" width="44" height="30" rx="3"/>
+  <text x="146" y="103.3">GPU</text>
+  <path class="link" d="M26 113v19h42v-17" marker-end="url(#tip)"/>
+  <path class="link" d="M146 113v19h-42v-17" marker-end="url(#tip)"/>
+  <path class="link" d="M86 113v82H44M86 195h42" />
+  <text x="94" y="170" class="blue" style="text-anchor:start">Broadcast</text>
+  <path class="link" d="M44 195v46" marker-end="url(#tip)"/>
+  <rect class="store" x="7" y="243" width="74" height="30" rx="3"/>
+  <text x="44" y="263.3">rank 0</text>
+  <path class="link" d="M128 195v46" marker-end="url(#tip)"/>
+  <rect class="store" x="91" y="243" width="74" height="30" rx="3"/>
+  <text x="128" y="263.3">rank 0</text>
+  <text x="86" y="298">Inference replicas</text>
+  <rect class="store" x="183" y="83" width="46" height="30" rx="3"/>
+  <text x="206" y="103.3">GPU</text>
+  <rect class="store" x="246" y="83" width="46" height="30" rx="3"/>
+  <text x="269" y="103.3">GPU</text>
+  <rect class="store" x="309" y="83" width="46" height="30" rx="3"/>
+  <text x="332" y="103.3">GPU</text>
+  <path class="link" d="M198 113L198 241" marker-end="url(#tip)"/>
+  <path class="link" d="M215 113L303 241" marker-end="url(#tip)"/>
+  <path class="link" d="M263 113L218 241" marker-end="url(#tip)"/>
+  <path class="link" d="M275 113L321 241" marker-end="url(#tip)"/>
+  <path class="link" d="M323 113L237 241" marker-end="url(#tip)"/>
+  <path class="link" d="M340 113L340 241" marker-end="url(#tip)"/>
+  <rect class="store" x="185" y="243" width="64" height="30" rx="3"/>
+  <text x="217" y="263.3">GPU</text>
+  <rect class="store" x="289" y="243" width="64" height="30" rx="3"/>
+  <text x="321" y="263.3">GPU</text>
+  <text x="268" y="298">Inference GPUs</text>
+  <text x="269" y="47" class="blue">RDMA WRITE</text>
+</svg>

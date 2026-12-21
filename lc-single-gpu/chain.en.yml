@@ -1,0 +1,175 @@
+lead: |-
+  This chapter is <a href="/notes/logic-chain/#single-gpu">the One GPU module of the main line</a>. It takes the hardware specifications and the compute of each part of the model from <a href="/notes/lc-background/">Chapter 1</a>. Its scope is a single GPU: the memory taken by activations, the numerical precision of matrix multiplication, and the memory reads and writes of kernels and their compute utilization.
+segments:
+- title: ""
+  id: chain
+  steps:
+  - id: checkpointing
+    wall: mem
+    problem: Activations do not fit
+    method: Activation checkpointing
+    why: |-
+      The backward pass uses intermediate results of the forward pass (activations), and by default all of them are kept. A 1.3B model that processes 32 sequences of 2048 tokens per step has about 210 GB of activations in FP32 (excluding the attention $$s \times s$$ matrices), more than the 80 GB of an H100[@1]; the $$s \times s$$ matrices take about 700 GB more.
+    techs:
+    - name: Activation checkpointing
+      how: |-
+        The forward pass keeps only the input of each layer, $$2sbh$$, and the backward pass reruns a layer's forward pass when it reaches that layer (per-layer recomputation; Korthikanti et al. call it full activation recomputation). Resident activations drop from $$34sbh \cdot L$$ to $$2sbh \cdot L$$[@2]. Chen et al. analyze layers whose activations are all the same size: one checkpoint every $$\sqrt{L}$$ layers or so brings activations down to those of about $$2\sqrt{L}$$ layers[@4]. In a Transformer a layer's input is only about 1/17 of that layer's activations, so keeping every layer's input already keeps less.
+      cost: one extra forward pass; measured time grows by 30% to 40%[@2]
+    - name: Selective recomputation
+      how: |-
+        When the remaining activations fit, only the part of attention that corresponds to $$5as^2b$$ is recomputed[@2]. With the GPT-3 175B configuration, activations shrink by 70%[@2]; in this example the remaining activations are about 210 GB and still do not fit.
+      cost: 2.7% more compute[@2]
+    - name: Gradient accumulation
+      how: |-
+        The batch of a step is split into $$m$$ micro-batches that run the forward and backward passes one after another, and gradients are summed locally; peak activation memory drops to about $$1/m$$. When the sum is weighted by token count, the result equals that of computing the whole batch at once.
+      to: calc
+      to_why: When micro-batches are too small, matmuls have too little parallelism and the GPU's compute utilization drops
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-single-gpu/checkpointing.en.svg" alt="Per-layer recomputation shortens how long intermediate results are kept; layer inputs are still kept until the backward pass" loading="lazy"><figcaption>With per-layer recomputation, layer inputs are kept for as long as before; what becomes shorter is the span for which intermediate results are kept.</figcaption></figure>
+      <div class="lc-formula">\[ A_\text{layer} = 34sbh + 5as^2b \ \text{byte} \]<p class="fnote">Activations each layer saves for the backward pass, counted term by term for the GPT architecture[@2]. $$s$$: sequence length; $$b$$: number of sequences processed at once; $$h$$: hidden size; $$a$$: number of attention heads. $$s$$, $$b$$, $$h$$ and $$a$$ are the $$n$$, $$b$$, $$d$$ and $$H$$ of Chapter 1, in the notation of Korthikanti et al. Activations are counted at 2 bytes per element and dropout masks at 1 byte; with everything in FP32 the count is $$66sbh + 9as^2b$$, which is what this example uses. $$5as^2b$$ is the $$s \times s$$ softmax output, dropout output and dropout mask of each head. The 1.3B example uses the GPT-3 XL architecture: $$L = 24$$, $$h = 2048$$, $$a = 24$$[@3].</p></div>
+    to: calc
+    to_why: Recomputation adds compute
+    after: |-
+      With per-layer recomputation, resident activations drop from about 210 GB to about 13 GB, and recomputation holds one more layer at a time (about 38 GB); with about 21 GB of training state, the total is about 72 GB, which fits in 80 GB. Compute per token grows from about $$6\Phi$$ to $$8\Phi$$ FLOP, mostly FP32 matrix multiplication.
+  - id: fp16
+    wall: calc
+    problem: FP32 matrix multiplies are slow
+    method: Mixed precision
+    why: |-
+      In PyTorch, FP32 matrix multiplication does not use TF32 by default and so does not run on Tensor Cores (the GPU units dedicated to matrix multiplication); its peak on H100 is 67 TFLOP/s, or about 495 TFLOP/s with TF32[@1]. On Tensor Cores, FP16 and BF16 reach 989 TFLOP/s and FP8 reaches 1979 TFLOP/s[@1]. Fewer bits give a narrower range or lower precision.
+    techs:
+    - name: FP16 mixed precision
+      how: |-
+        Matmul inputs and activations use FP16 (2 bytes), and products are accumulated in FP32[@6]. The smallest positive FP16 number is $$2^{-24}$$, and smaller gradients underflow: the loss is scaled up before the backward pass and the gradients are unscaled before the update (loss scaling)[@6].
+      cost: a fixed scale must be tuned per model; dynamic loss scaling adjusts it automatically, skipping a step and lowering the scale when gradients overflow
+    - name: BF16 mixed precision
+      how: |-
+        BF16 has 8 exponent bits and 7 mantissa bits, the same range as FP32, and usually needs no loss scaling[@7]. Small updates can be rounded away when added in BF16, so, as with FP16, the update is usually applied to an FP32 master copy of the parameters.
+      cost: significant bits drop from 11 in FP16 to 8
+    - name: FP8 training
+      how: |-
+        When scaling uses the maximum absolute value, one outlier pushes the other values to the low end of the range. DeepSeek-V3 uses one scaling factor per 1×128 elements of activations and per 128×128 elements of weights, and its matmuls promote the partial sums to FP32 accumulation every 128 accumulated elements[@8].
+      cost: attention, the output layer and some other parts keep their original precision
+    detail: |-
+      <p class="lc-note">Training state takes 16 bytes per parameter: 2 bytes each for the BF16 parameters and gradients, and 4 bytes each for the FP32 master copy of the parameters and Adam's two moment estimates[@9]. This is the same as with everything in FP32.</p>
+    to: move
+    to_why: Matmuls are faster; memory bandwidth is not
+    after: |-
+      The BF16 matmul peak is about 15 times the peak of the FP32 units, and memory bandwidth is unchanged. Reads and writes of norm, softmax and the intermediate results of attention are limited by memory bandwidth; mixed precision only halves their bytes, so their share of the time grows.
+  - id: fusion
+    wall: move
+    link: HBM
+    problem: Repeated HBM reads and writes
+    method: Operator fusion
+    why: |-
+      An operator such as RMSNorm performs about 1 FLOP per byte read or written (arithmetic intensity $$I$$), while H100 needs about 295 to use its full compute (ridge point, see <a href="/notes/lc-background/#roofline">roofline</a>). In BERT-large training on V100, such operators account for 0.2% of the FLOPs and 39% of the time[@10]. When several such operators in a row are separate kernels, every intermediate result is written back to memory and read again.
+    techs:
+    - name: Operator fusion
+      how: |-
+        Several consecutive operators are merged into one kernel, and intermediate results stay in registers or shared memory. Megatron-LM fuses bias + GeLU, bias + dropout + add, and scale + mask + softmax; in GPT-3 175B training on A100, per-GPU throughput rose from 113 to 135 TFLOP/s[@5].
+    - name: Epilogue fusion
+      how: |-
+        Element-wise operations after a matmul, such as adding the bias or applying the activation function, are computed directly on the results in registers before the GEMM kernel writes them out, so the output is written only once[@11]. Combinations outside the presets of cuBLASLt need a separate kernel[@12]; CUTLASS can attach custom operations[@11].
+    - name: torch.compile
+      how: |-
+        TorchInductor fuses element-wise and reduction operations on the computation graph according to their dependencies and generates Triton kernels[@13,14], so each combination does not have to be written by hand. Geometric-mean speedup over eager mode across 180+ models on A100: 2.27 for inference, 1.41 for training[@13].
+      cost: operators on the two sides of a graph break cannot be fused
+    to: move
+    to_why: Attention score matrix still written back
+    after: |-
+      Each output of an element-wise operation depends only on its own inputs, so after fusion intermediate results are no longer written back. Each output of softmax depends on the maximum and the sum of exponentials of its whole row; in attention, that row comes from the $$n \times n$$ score matrix, which the standard implementation writes back to memory and reads again.
+  - id: flashattention
+    wall: move
+    link: HBM
+    problem: Score matrix written back to HBM
+    method: FlashAttention
+    why: |-
+      Attention computes $$S = QK^\top$$, $$P = \text{softmax}(S)$$ and $$O = PV$$ in turn. $$S$$ and $$P$$ are both $$n \times n$$; at $$n = 4096$$, the $$S$$ of one head is 32 MiB. The standard implementation uses three kernels, and the $$I$$ of $$QK^\top$$ is about the head dimension $$d_h$$: about 120 at $$d_h = 128$$, below 295.
+    techs:
+    - name: Online softmax
+      how: |-
+        A single pass updates both the maximum and the sum of exponentials of the elements read so far; when the maximum grows, the sum accumulated so far is rescaled to the new maximum[@15]. The statistics of two segments can be merged in the same way, so softmax can be computed block by block.
+      cost: about two extra operations per element
+    - name: FlashAttention
+      how: |-
+        $$Q$$, $$K$$ and $$V$$ are read into shared memory in blocks. Each block of $$S$$ goes through softmax and the multiplication by $$V$$ on chip, is accumulated into $$O$$, and is then discarded[@16]. In the paper's example, memory reads and writes drop from 40.3 GB to 4.4 GB[@16].
+      cost: the backward pass recomputes the score matrix from per-row statistics, about 13% more compute
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-single-gpu/flash-io.en.svg" alt="Read and write paths across the boundary between on-chip memory and HBM in the standard implementation and in FlashAttention" loading="lazy"><figcaption>Along the blue arrows, after tiling S and P no longer cross the dashed line; O is still read back and updated.</figcaption></figure>
+      <table class="lc-table"><thead><tr><th>GPT-2 medium, A100, forward + backward</th><th>Standard implementation</th><th>FlashAttention</th></tr></thead><tbody>
+      <tr><td>HBM reads and writes (GB)</td><td>40.3</td><td>4.4</td></tr>
+      <tr><td>Compute (GFLOP)</td><td>66.6</td><td>75.2</td></tr>
+      <tr><td>Time (ms)</td><td>41.7</td><td>7.3</td></tr>
+      </tbody></table>
+      <p class="lc-note">Sequence length 1024, head dimension 64, 16 heads, batch 64[@16]. With SRAM that holds $$Z$$ elements, the standard implementation reads and writes $$\Theta(nd_h + n^2)$$ elements of HBM, and FlashAttention $$\Theta(n^2 d_h^2 / Z)$$[@16]. Without storing $$S$$ and $$P$$, memory use grows linearly with $$n$$.</p>
+    to: calc
+    to_why: Many non-matmul operations, idle SMs
+    after: |-
+      $$S$$ and $$P$$ are no longer written back to memory, yet FlashAttention reaches only 25% to 40% of the theoretical peak on A100, while optimized matmuls reach 80% to 90%[@17]. The time goes to non-matmul operations, idle SMs and synchronization between warps.
+  - id: flashattention-2
+    wall: calc
+    problem: Many non-matmul operations, idle SMs
+    method: FlashAttention-2
+    why: |-
+      On A100 the BF16 matmul peak is 312 TFLOP/s, while FP32 non-matmul operations reach only 19.5 TFLOP/s[@17], and FlashAttention rescales the output once for every block it processes. Work is assigned to thread blocks only by batch and head, so with long sequences and small batches there are fewer thread blocks than the 108 SMs of A100[@18]. Each of the 4 warps computes a partial result for the same row; the partial results are synchronized through shared memory and then added[@17].
+    techs:
+    - name: FlashAttention-2
+      how: |-
+        The output is rescaled once, after the loop ends. The outer loop runs over row blocks of $$Q$$, and different row blocks go to different thread blocks. $$Q$$ is split by rows across warps, so in the forward pass the warps exchange no partial results[@17]. About 2 times as fast as FlashAttention, reaching 50% to 73% of peak on A100[@17].
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-single-gpu/warp-rows.en.svg" alt="FlashAttention leaves SMs idle and its warps compute one row together; in FlashAttention-2 all SMs compute and each warp computes different Q rows" loading="lazy"><figcaption>With long sequences and small batches, splitting only by batch and head gives fewer thread blocks than SMs, and the dashed SMs are idle; splitting by Q row blocks as well gives every SM work. Inside an SM, giving each warp its own rows of Q removes the path that merged through shared memory.</figcaption></figure>
+    to: calc
+    to_why: H100's asynchronous hardware unused
+    after: |-
+      FlashAttention-2 was written for Ampere. On H100 it uses only 35% of peak, while optimized matmuls on the same GPU reach 80% to 90%[@19]: the same warps alternate between loading data and matmuls, and softmax and matmuls run one after the other.
+  - id: flashattention-3
+    wall: calc
+    problem: Only 35% utilization on H100
+    method: FlashAttention-3
+    why: |-
+      H100 has 989 TFLOP/s of FP16 matmul but only 3.9 TFLOP/s of special functions such as exponentials[@19]. At head dimension 128, exponentials in the forward pass can take up to 50% of the matmul time[@19]; the two run one after the other, and the Tensor Cores are idle during that time. FlashAttention-2 does not use TMA (asynchronous copies of whole blocks of data) or WGMMA (asynchronous matmuls), both new in Hopper[@20].
+    techs:
+    - name: Warp specialization, pingpong scheduling
+      how: |-
+        A producer warpgroup loads the next blocks of $$K$$ and $$V$$ with TMA, while consumers compute the current block with WGMMA. The two consumers are staggered: one does softmax while the other does matmuls[@19]. Together with pipelining softmax and matmuls inside each warpgroup, the FP16 forward pass is 1.5 to 2.0 times as fast as FlashAttention-2, up to 740 TFLOP/s, at 75% utilization[@19].
+    - name: FP8
+      how: |-
+        FP8 Tensor Cores have 2 times the throughput of FP16, and the FP8 forward pass approaches 1.2 PFLOP/s[@19]. With block quantization, and with $$Q$$ and $$K$$ multiplied by the same random orthogonal matrix to spread out outliers, the error in a test with outliers is about 1/2.6 that of per-tensor quantization[@19].
+      cost: numerical error
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-single-gpu/fa3-pipeline.en.svg" alt="In FlashAttention-2, loads, matmuls and exponentials run one after another; in FlashAttention-3 the three run at the same time" loading="lazy"><figcaption>In FlashAttention-2 the Tensor Cores work only during matmuls. In FlashAttention-3 a producer loads data with TMA while two staggered consumers alternate matmuls and exponentials (exp), so the Tensor Cores are always busy.</figcaption></figure>
+      <p class="lc-note">TMA moves data between HBM and shared memory, and a single thread can issue it[@20]; WGMMA runs per warpgroup (4 consecutive warps)[@19]. Hopper GEMMs since CUTLASS 3 use the same producer-consumer structure[@11]; see <a href="/notes/lc-background/#tiling-pipelining">Matrix multiplication: tiling and pipelining</a>.</p>
+      <p class="lc-note">When $$U$$ is orthogonal, $$(QU)(KU)^\top = QK^\top$$, so the result is unchanged. $$U$$ is the product of a random ±1 diagonal matrix and a Hadamard matrix; the multiplication costs $$O(d \log d)$$ and can be fused into the rotary embedding[@19].</p>
+    to: calc
+    to_why: With less traffic, one GPU is still too slow
+    after: |-
+      With fewer memory reads and writes, the forward pass of attention reaches 75% utilization. The total compute of training still far exceeds what one GPU can deliver, and the only option is more GPUs.
+  next:
+    slug: lc-data-parallel
+    title: Data parallelism
+    id: ddp
+tail: |-
+  ## References {#sources}
+
+  <ol class="lc-refs" markdown="0">
+  <li><span class="topic">FP32, FP16, BF16 and FP8 peaks of H100 (the Tensor Core values in the spec sheet include sparsity; the text uses half), memory capacity and memory bandwidth</span>: NVIDIA, <a href="https://www.nvidia.com/en-us/data-center/h100/">H100 Tensor Core GPU product specifications (SXM)</a></li>
+  <li><span class="topic">Term-by-term count of per-layer activations, time overhead of full recomputation, and selective recomputation</span>: Korthikanti et al., <a href="https://arxiv.org/abs/2205.05198">Reducing Activation Recomputation in Large Transformer Models</a>, MLSys 2023</li>
+  <li><span class="topic">Architecture of GPT-3 XL</span>: Brown et al., <a href="https://arxiv.org/abs/2005.14165">Language Models are Few-Shot Learners</a>, NeurIPS 2020</li>
+  <li><span class="topic">Activation checkpointing</span>: Chen et al., <a href="https://arxiv.org/abs/1604.06174">Training Deep Nets with Sublinear Memory Cost</a>, 2016</li>
+  <li><span class="topic">Micro-batch size and throughput; fused kernels of Megatron-LM and their throughput</span>: Narayanan et al., <a href="https://arxiv.org/abs/2104.04473">Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM</a>, SC 2021</li>
+  <li><span class="topic">FP16 mixed precision: loss scaling, FP32 accumulation, range of FP16</span>: Micikevicius et al., <a href="https://arxiv.org/abs/1710.03740">Mixed Precision Training</a>, ICLR 2018</li>
+  <li><span class="topic">BF16 format and training</span>: Kalamkar et al., <a href="https://arxiv.org/abs/1905.12322">A Study of BFLOAT16 for Deep Learning Training</a>, 2019</li>
+  <li><span class="topic">FP8 training of DeepSeek-V3</span>: DeepSeek-AI, <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 Technical Report</a>, 2024</li>
+  <li><span class="topic">Breakdown of the 16 bytes of training state per parameter</span>: Rajbhandari et al., <a href="https://arxiv.org/abs/1910.02054">ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</a>, SC 2020</li>
+  <li><span class="topic">Shares of FLOPs and time by operator class (BERT-large, V100)</span>: Ivanov et al., <a href="https://arxiv.org/abs/2007.00072">Data Movement Is All You Need: A Case Study on Optimizing Transformers</a>, MLSys 2021</li>
+  <li><span class="topic">CUTLASS and epilogues</span>: NVIDIA, <a href="https://github.com/NVIDIA/cutlass">CUTLASS</a> and <a href="https://github.com/NVIDIA/cutlass/blob/main/media/docs/cpp/efficient_gemm.md">Efficient GEMM in CUDA</a></li>
+  <li><span class="topic">Epilogue options of cuBLASLt</span>: NVIDIA, <a href="https://docs.nvidia.com/cuda/cublas/index.html">cuBLAS documentation: cublasLtEpilogue_t</a></li>
+  <li><span class="topic">TorchDynamo, TorchInductor, graph breaks</span>: Ansel et al., <a href="https://pytorch.org/assets/pytorch2-2.pdf">PyTorch 2: Faster Machine Learning Through Dynamic Python Bytecode Transformation and Graph Compilation</a>, ASPLOS 2024</li>
+  <li><span class="topic">Triton</span>: Tillet et al., <a href="https://www.eecs.harvard.edu/~htk/publication/2019-mapl-tillet-kung-cox.pdf">Triton: An Intermediate Language and Compiler for Tiled Neural Network Computations</a>, MAPL 2019; OpenAI, <a href="https://openai.com/index/triton/">Introducing Triton: Open-source GPU programming for neural networks</a>, 2021</li>
+  <li><span class="topic">Online softmax</span>: Milakov and Gimelshein, <a href="https://arxiv.org/abs/1805.02867">Online Normalizer Calculation for Softmax</a>, 2018</li>
+  <li><span class="topic">FlashAttention and IO complexity</span>: Dao et al., <a href="https://arxiv.org/abs/2205.14135">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</a>, NeurIPS 2022</li>
+  <li><span class="topic">FlashAttention-2; matmul and non-matmul throughput of A100</span>: Dao, <a href="https://arxiv.org/abs/2307.08691">FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning</a>, 2023</li>
+  <li><span class="topic">SM count of A100</span>: NVIDIA, <a href="https://developer.nvidia.com/blog/nvidia-ampere-architecture-in-depth/">NVIDIA Ampere Architecture In-Depth</a>, 2020</li>
+  <li><span class="topic">FlashAttention-3; special-function throughput of H100</span>: Shah et al., <a href="https://arxiv.org/abs/2407.08608">FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision</a>, 2024</li>
+  <li><span class="topic">TMA</span>: NVIDIA, <a href="https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/">NVIDIA Hopper Architecture In-Depth</a>, 2022</li>
+  </ol>

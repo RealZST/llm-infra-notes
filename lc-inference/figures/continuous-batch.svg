@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 225" role="img" aria-labelledby="title desc">
+  <title id="title">当前步结束时 A 退出，下一步 C 补入，与 B 同批计算</title>
+  <desc id="desc">请求 A 结束后，排队的请求 C 在下一步就能补入，与 B 共读一次权重，不必等 B 生成完。</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #948e85; stroke-dasharray: 4 3 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="25" y="19" class="head">时间</text>
+  <path class="line" d="M54 14H350" marker-end="url(#tip)"/>
+  <text x="90" y="46">当前步</text>
+  <text x="269" y="46">下一步</text>
+  <rect class="store" x="4" y="58" width="169" height="30" rx="3"/>
+  <text x="88.5" y="78.3">请求 A</text>
+  <rect class="store" x="185" y="58" width="170" height="30" rx="3"/>
+  <text x="270" y="78.3">C 的 prefill</text>
+  <text x="125" y="110">A 退出</text>
+  <path class="line" d="M152 105h49" marker-end="url(#tip)"/>
+  <text x="235" y="110">C 补入</text>
+  <rect class="store" x="4" y="123" width="351" height="30" rx="3"/>
+  <text x="179.5" y="143.3">请求 B</text>
+  <path class="dash" d="M179 29v64M179 113v7M179 156v59" />
+  <path class="box" d="M9 165v8h158v-8" />
+  <rect class="move" x="9" y="181" width="158" height="29" rx="3"/>
+  <text x="88" y="201" class="blue">共读一次权重</text>
+  <path class="box" d="M192 165v8h158v-8" />
+  <rect class="move" x="192" y="181" width="158" height="29" rx="3"/>
+  <text x="271" y="201" class="blue">共读一次权重</text>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 470" role="img" aria-labelledby="title desc">
+  <title id="title">A token passes through the embedding, L layers and the output projection to give logits; each layer has an attention and an FFN sublayer</title>
+  <desc id="desc">Each of the two sublayers has one normalization before it and one residual connection; the parameters are in the 4d² of attention and the 8d² of the FFN.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .small { font-size: 13px }
+    .muted { fill: #625e58 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #b9b4ab; stroke-dasharray: 4 3 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="#625e58" d="M0 0l8 4-8 4z"/></marker>
+    <marker id="btip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="oklch(0.45 0.11 250)" d="M0 0l8 4-8 4z"/></marker>
+  </defs>
+  <text x="190" y="17">token</text>
+  <path class="line" d="M190 23V37" marker-end="url(#tip)"/>
+  <rect class="move" x="95" y="38" width="190" height="30" rx="3"/>
+  <text x="190" y="58">Embedding · V × d lookup</text>
+  <path class="line" d="M190 68V111" marker-end="url(#tip)"/>
+  <rect class="box" x="40" y="84" width="300" height="236" rx="6"/>
+  <text x="330" y="105" class="head" style="text-anchor:end">× L layers</text>
+  <rect class="move" x="135" y="112" width="110" height="26" rx="3"/>
+  <text x="190" y="130">RMSNorm</text>
+  <path class="line" d="M190 138V147" marker-end="url(#tip)"/>
+  <rect class="calc" x="95" y="148" width="190" height="30" rx="3"/>
+  <text x="190" y="168">Attention · 4d² params</text>
+  <path class="line" d="M190 178V186" marker-end="url(#tip)"/>
+  <circle class="move" cx="190" cy="196" r="9"/>
+  <text x="190" y="201">+</text>
+  <path class="line" d="M190 205V221" marker-end="url(#tip)"/>
+  <rect class="move" x="135" y="222" width="110" height="26" rx="3"/>
+  <text x="190" y="240">RMSNorm</text>
+  <path class="line" d="M190 248V257" marker-end="url(#tip)"/>
+  <rect class="calc" x="95" y="258" width="190" height="30" rx="3"/>
+  <text x="190" y="278">FFN · 8d² params</text>
+  <path class="line" d="M190 288V296" marker-end="url(#tip)"/>
+  <circle class="move" cx="190" cy="306" r="9"/>
+  <text x="190" y="311">+</text>
+  <path class="line" d="M190 98H66V196H180" marker-end="url(#tip)"/>
+  <path class="line" d="M190 212H66V306H180" marker-end="url(#tip)"/>
+  <path class="line" d="M190 315V345" marker-end="url(#tip)"/>
+  <rect class="calc" x="95" y="346" width="190" height="30" rx="3"/>
+  <text x="190" y="366">Output projection · d × V</text>
+  <path class="line" d="M190 376V390" marker-end="url(#tip)"/>
+  <text x="190" y="406">logits</text>
+  <text x="58" y="150" class="small muted" transform="rotate(-90 58 150)">residual</text>
+  <text x="58" y="262" class="small muted" transform="rotate(-90 58 262)">residual</text>
+  <rect class="calc" x="70" y="424" width="14" height="14" rx="2"/>
+  <text x="92" y="436" class="small" style="text-anchor:start">Matmul: compute wall</text>
+  <rect class="move" x="70" y="446" width="14" height="14" rx="2"/>
+  <text x="92" y="458" class="small" style="text-anchor:start">Element-wise, lookup: bandwidth wall</text>
+</svg>

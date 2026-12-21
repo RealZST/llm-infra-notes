@@ -1,0 +1,235 @@
+# The main line: the figure only. Each row opens the step in its chapter (goto);
+# the derivations, numbers and sources live in the chapters.
+lead: 'System optimization for LLM training and inference addresses three bottlenecks: memory, compute and bandwidth. When a technique relieves the current bottleneck, the bottleneck moves.'
+walls: true
+map_only: true
+intro: 'The hardware origin of the three walls and the parameter and compute counts of the model are in <a href="/notes/lc-background/">Background: GPU and Transformer</a>. The figure has 7 modules, one chapter each; click a row to open that step in its chapter, which gives the derivation and the references.'
+note: A row without a horizontal arrow keeps the bottleneck in the same column. The figure shows one typical path; the actual bottleneck depends on the model, the hardware and the load, and each chapter gives the condition for every move.
+aliases:
+- llm
+- transformer
+- parallel-3d
+segments:
+- title: Training
+  id: training
+  goal: 'Goal: shorten training time. Constraint: the data on each GPU fits in memory.'
+  steps:
+  - id: single-gpu
+    module:
+      title: One GPU
+      sum: 'Inside one GPU: fit the data, then cut compute and memory-access time'
+    wall: mem
+    problem: Activations do not fit
+    method: Activation checkpointing
+    to: calc
+    to_why: Recomputation adds compute
+    goto: /notes/lc-single-gpu/#checkpointing
+  - id: amp
+    wall: calc
+    problem: FP32 matrix multiplies are slow
+    method: Mixed precision
+    to: move
+    to_why: Matmuls are faster; memory bandwidth is not
+    goto: /notes/lc-single-gpu/#fp16
+  - id: kernels
+    wall: move
+    link: HBM
+    problem: Repeated HBM reads and writes
+    method: Operator fusion, FlashAttention
+    to: calc
+    to_why: With less traffic, one GPU is still too slow
+    goto: /notes/lc-single-gpu/#fusion
+  - id: ddp
+    module:
+      title: Data parallelism
+      sum: 'Between replicas: synchronize gradients, shard the training state'
+    wall: calc
+    problem: Single-GPU compute at its limit
+    method: DDP
+    to: move
+    to_why: Gradients must be synchronized every step
+    goto: /notes/lc-data-parallel/#ddp
+  - id: ddp-overlap
+    wall: move
+    link: inter-node
+    problem: GPUs wait for gradient sync
+    method: Gradient bucketing and overlap
+    to: mem
+    to_why: Each GPU still holds the full training state
+    goto: /notes/lc-data-parallel/#bucket
+  - id: zero
+    wall: mem
+    problem: Training state does not fit
+    method: ZeRO / FSDP
+    to: move
+    to_why: Fetch parameters, reduce gradients each step
+    goto: /notes/lc-data-parallel/#zero1
+  - id: tp-sp
+    module:
+      title: Model parallelism
+      sum: 'One replica across GPUs: split within layers and across layers, and split long sequences'
+    wall: move
+    link: inter-node
+    problem: Communication exceeds compute time
+    method: TP, SP
+    to: move
+    to_why: TP stays within a node; 2048 replicas remain
+    goto: /notes/lc-model-parallel/#tp
+  - id: pp
+    wall: move
+    link: inter-node
+    problem: Still too many replicas after TP
+    method: PP, forming 3D parallelism
+    to: calc
+    to_why: Pipeline stages wait in turn
+    goto: /notes/lc-model-parallel/#pp
+  - id: pp-bubble
+    wall: calc
+    problem: Idle GPUs in the pipeline
+    method: Interleaved, zero bubble
+    to: calc
+    to_why: Each token still uses all parameters
+    goto: /notes/lc-model-parallel/#interleaved
+  - id: moe
+    module:
+      title: Sparse models
+      sum: 'Model structure: each token uses only some experts, and experts are spread across GPUs'
+    wall: calc
+    problem: Compute grows with parameter count
+    method: MoE
+    to: mem
+    to_why: More experts, larger total parameter count
+    goto: /notes/lc-moe/#moe
+  - id: ep
+    wall: mem
+    problem: All experts together do not fit
+    method: EP
+    to: move
+    to_why: Tokens are sent and received across nodes
+    goto: /notes/lc-moe/#ep
+  - id: ep-comm
+    wall: move
+    link: inter-node
+    problem: All-to-all as slow as compute
+    method: Node-limited routing, FP8 dispatch, DualPipe
+    to: calc
+    to_why: Busiest GPU sets each layer's time
+    goto: /notes/lc-moe/#a2a
+  - id: ep-balance
+    wall: calc
+    problem: Unbalanced expert load
+    method: Auxiliary loss, auxiliary-loss-free balancing
+    to: null
+    goto: /notes/lc-moe/#balance
+- title: Inference
+  id: inference
+  goal: 'Goal: lower the latency of each request and raise the throughput of each GPU.'
+  steps:
+  - id: kv-cache
+    module:
+      title: One instance
+      sum: 'Inside one instance: KV cache, batching and the bytes read per step'
+    wall: calc
+    problem: Each step recomputes the context
+    method: KV cache
+    to: move
+    to_why: One token per step, but all weights are read
+    goto: /notes/lc-inference/#kv-cache
+  - id: batching
+    wall: move
+    link: HBM
+    problem: Weight reads serve few requests
+    method: Continuous batching
+    to: mem
+    to_why: More concurrent requests, more KV cache
+    goto: /notes/lc-inference/#batching
+  - id: paged
+    wall: mem
+    problem: KV cache over-reserved
+    method: PagedAttention
+    to: move
+    to_why: Larger batch, more KV cache read per step
+    goto: /notes/lc-inference/#paged
+  - id: per-step
+    wall: move
+    link: HBM
+    problem: Too many bytes read per step
+    method: Quantization, speculative decoding
+    to: calc
+    to_why: Decode is faster; long prefill is not
+    goto: /notes/lc-inference/#per-step
+  - id: pd
+    module:
+      title: Serving cluster
+      sum: 'Several instances: separate prefill from decode; transfer, reuse and store KV cache'
+    wall: calc
+    problem: Long prefills occupy compute
+    method: Chunked prefill, P/D disaggregation
+    to: move
+    to_why: KV cache is sent from prefill to decode GPUs
+    goto: /notes/lc-serving/#pd
+  - id: kv-transfer
+    wall: move
+    link: inter-node
+    problem: Decode waits for the KV transfer
+    method: Layer-wise transfer, placement
+    to: calc
+    to_why: Shorter wait; prefill is most of what remains
+    goto: /notes/lc-serving/#kv-transfer
+  - id: prefix
+    wall: calc
+    problem: Same prefix prefilled repeatedly
+    method: Prefix caching
+    to: calc
+    to_why: The cache is only on the instance that computed it
+    goto: /notes/lc-serving/#prefix
+  - id: routing
+    wall: calc
+    problem: Prefixes spread across instances
+    method: Cache-aware routing
+    to: mem
+    to_why: More and more prefixes to keep
+    goto: /notes/lc-serving/#routing
+  - id: kv-reuse
+    wall: mem
+    problem: Prefix KV does not fit
+    method: Tiered storage, KV cache pool
+    to: move
+    to_why: Fetches go over PCIe or the inter-node network
+    goto: /notes/lc-serving/#tiers
+  - id: kv-fetch
+    wall: move
+    link: PCIe, inter-node
+    problem: Fetch time adds to TTFT
+    method: Prefetch, compress, recompute
+    to: null
+    goto: /notes/lc-serving/#kv-fetch
+- title: RL post-training
+  id: rl-post-training
+  goal: 'Goal: shorten the time of one step. A step consists of rollout, scoring and update.'
+  steps:
+  - id: rl
+    module:
+      title: RL post-training
+      sum: 'Between two engines: parameter sync, overlapping generation and update'
+    wall: move
+    link: HBM
+    problem: Token-by-token generation is slow
+    method: Inference engine + training engine
+    to: move
+    to_why: Engines must synchronize parameters
+    goto: /notes/lc-rl/#rl
+  - id: rl-sync
+    wall: move
+    link: inter-node
+    problem: Every step syncs all parameters
+    method: Point-to-point writes, deltas only
+    to: calc
+    to_why: Generation and update still take turns
+    goto: /notes/lc-rl/#rl-sync
+  - id: rl-async
+    wall: calc
+    problem: Two GPU groups idle in turn
+    method: Asynchronous rollout
+    to: null
+    goto: /notes/lc-rl/#rl-async

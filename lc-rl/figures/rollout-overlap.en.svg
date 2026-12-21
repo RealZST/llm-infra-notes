@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" role="img" aria-labelledby="title desc">
+  <title id="title">Timelines of synchronous rollout and of asynchronous rollout one step behind</title>
+  <desc id="desc">In asynchronous execution, the training group updates the parameters with the previous batch of samples while the generation group generates the next batch with the parameters from before the update.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .muted { fill: #625e58 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #948e85; stroke-dasharray: 4 3 }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="5" y="21" style="text-anchor:start" class="head">Synchronous</text>
+  <text x="300" y="21">Time</text>
+  <path class="line" d="M324 16h30" marker-end="url(#tip)"/>
+  <text x="5" y="61" style="text-anchor:start">Generation</text>
+  <text x="5" y="102" style="text-anchor:start">Training</text>
+  <rect class="calc" x="88" y="40" width="103" height="30" rx="3"/>
+  <text x="139.5" y="60.3">Generate 21 s</text>
+  <rect class="dash" x="191" y="40" width="161" height="30" rx="3"/>
+  <text x="271.5" y="61" class="muted">Idle</text>
+  <rect class="dash" x="88" y="81" width="103" height="30" rx="3"/>
+  <text x="139.5" y="102" class="muted">Idle</text>
+  <rect class="calc" x="191" y="81" width="161" height="30" rx="3"/>
+  <text x="271.5" y="101.3">Update 33 s</text>
+  <text x="5" y="154" style="text-anchor:start" class="head">Asynchronous · one step behind</text>
+  <text x="5" y="194" style="text-anchor:start">Generation</text>
+  <text x="5" y="235" style="text-anchor:start">Training</text>
+  <rect class="calc" x="88" y="173" width="103" height="30" rx="3"/>
+  <text x="139.5" y="193.3">Next batch</text>
+  <rect class="calc" x="88" y="214" width="161" height="30" rx="3"/>
+  <text x="168.5" y="234.3">Update on prior batch</text>
+  <path class="dash" d="M249 164v91" />
+  <text x="300" y="236">…</text>
+  <text x="300" y="195">…</text>
+  <rect class="dash" x="191" y="173" width="58" height="30" rx="3"/>
+  <text x="220" y="194" class="muted">Idle</text>
+  <text x="249" y="270" class="muted">Sync parameters</text>
+</svg>

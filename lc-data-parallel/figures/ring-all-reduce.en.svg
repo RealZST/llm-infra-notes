@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 275" role="img" aria-labelledby="title desc">
+  <title id="title">Dark boxes mark the segment each GPU obtains by reduction; light boxes mark the segments it receives afterwards</title>
+  <desc id="desc">Each of the two phases takes N−1 steps, and in each step every GPU sends one segment, only to the next GPU, so all GPUs send the same amount.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #948e85; stroke-dasharray: 4 3 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .dark { fill: #88837b55; stroke: #736e66 }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+  </style>
+  <defs><marker id="btip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="oklch(0.45 0.11 250)" d="M0 0l8 4-8 4z"/></marker></defs>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="90" y="20" class="blue">reduce-scatter</text>
+  <text x="270" y="20">Sum along the ring</text>
+  <rect class="box" x="7" y="52" width="86" height="70" rx="3"/>
+  <text x="50" y="75" class="head">GPU A</text>
+  <rect class="dark" x="11" y="84" width="26" height="28" rx="3"/>
+  <text x="24" y="103.3">A</text>
+
+
+  <rect class="box" x="137" y="52" width="86" height="70" rx="3"/>
+  <text x="180" y="75" class="head">GPU B</text>
+
+  <rect class="dark" x="167" y="84" width="26" height="28" rx="3"/>
+  <text x="180" y="103.3">B</text>
+
+  <rect class="box" x="267" y="52" width="86" height="70" rx="3"/>
+  <text x="310" y="75" class="head">GPU C</text>
+
+
+  <rect class="dark" x="323" y="84" width="26" height="28" rx="3"/>
+  <text x="336" y="103.3">C</text>
+  <path class="link" d="M93 86h42" marker-end="url(#btip)"/>
+  <path class="link" d="M223 86h42" marker-end="url(#btip)"/>
+  <path class="link" d="M310 52v-16H50v14" marker-end="url(#btip)"/>
+  <text x="90" y="162" class="blue">all-gather</text>
+  <text x="270" y="162">Pass along the ring</text>
+  <rect class="box" x="7" y="194" width="86" height="70" rx="3"/>
+  <text x="50" y="217" class="head">GPU A</text>
+  <rect class="dark" x="11" y="226" width="26" height="28" rx="3"/>
+  <text x="24" y="245.3">A</text>
+  <rect class="store" x="37" y="226" width="26" height="28" rx="3"/>
+  <text x="50" y="245.3">B</text>
+  <rect class="store" x="63" y="226" width="26" height="28" rx="3"/>
+  <text x="76" y="245.3">C</text>
+  <rect class="box" x="137" y="194" width="86" height="70" rx="3"/>
+  <text x="180" y="217" class="head">GPU B</text>
+  <rect class="store" x="141" y="226" width="26" height="28" rx="3"/>
+  <text x="154" y="245.3">A</text>
+  <rect class="dark" x="167" y="226" width="26" height="28" rx="3"/>
+  <text x="180" y="245.3">B</text>
+  <rect class="store" x="193" y="226" width="26" height="28" rx="3"/>
+  <text x="206" y="245.3">C</text>
+  <rect class="box" x="267" y="194" width="86" height="70" rx="3"/>
+  <text x="310" y="217" class="head">GPU C</text>
+  <rect class="store" x="271" y="226" width="26" height="28" rx="3"/>
+  <text x="284" y="245.3">A</text>
+  <rect class="store" x="297" y="226" width="26" height="28" rx="3"/>
+  <text x="310" y="245.3">B</text>
+  <rect class="dark" x="323" y="226" width="26" height="28" rx="3"/>
+  <text x="336" y="245.3">C</text>
+  <path class="link" d="M93 228h42" marker-end="url(#btip)"/>
+  <path class="link" d="M223 228h42" marker-end="url(#btip)"/>
+  <path class="link" d="M310 194v-16H50v14" marker-end="url(#btip)"/>
+  <path class="dash" d="M6 134H354" />
+</svg>

@@ -1,0 +1,235 @@
+# The main line: the figure only. Each row opens the step in its chapter (goto);
+# the derivations, numbers and sources live in the chapters.
+lead: LLM 训练和推理的系统优化围绕三类瓶颈展开：显存、算力和带宽。每项技术缓解当前瓶颈后，瓶颈随之转移。
+walls: true
+map_only: true
+intro: 三堵墙的硬件来源、模型各部分的参数量和运算量见<a href="/notes/lc-background/zh/">《背景：GPU 与 Transformer》</a>。下图分 7 个模块，每个模块对应一章；点击任意一行，跳到该章中对应的一环，那里有推导和参考文献。
+note: 没有横向箭头的行，瓶颈仍在同一列。图中是一条典型路径，实际的瓶颈随模型、硬件和负载变化，每次转移的条件写在各章里。
+aliases:
+- llm
+- transformer
+- parallel-3d
+segments:
+- title: 训练
+  id: training
+  goal: 目标：缩短训练时间。约束：每个 GPU 上的数据放得下。
+  steps:
+  - id: single-gpu
+    module:
+      title: 单个 GPU
+      sum: 一个 GPU 之内：先放得下，再减少运算和读写的时间
+    wall: mem
+    problem: 激活放不下
+    method: Activation checkpointing
+    to: calc
+    to_why: 重算增加了运算量
+    goto: /notes/lc-single-gpu/zh/#checkpointing
+  - id: amp
+    wall: calc
+    problem: FP32 矩阵乘慢
+    method: 混合精度
+    to: move
+    to_why: 矩阵乘变快，显存带宽没有变
+    goto: /notes/lc-single-gpu/zh/#fp16
+  - id: kernels
+    wall: move
+    link: HBM
+    problem: 中间结果反复读写显存
+    method: 算子融合、FlashAttention
+    to: calc
+    to_why: 读写减少后，单个 GPU 仍不够快
+    goto: /notes/lc-single-gpu/zh/#fusion
+  - id: ddp
+    module:
+      title: 数据并行
+      sum: 多个副本之间：同步梯度，分片存放训练状态
+    wall: calc
+    problem: 单个 GPU 的算力到上限
+    method: DDP
+    to: move
+    to_why: 每步要同步梯度
+    goto: /notes/lc-data-parallel/zh/#ddp
+  - id: ddp-overlap
+    wall: move
+    link: 跨节点
+    problem: GPU 等待梯度同步
+    method: 梯度分桶，与反向重叠
+    to: mem
+    to_why: 每个 GPU 仍存完整的训练状态
+    goto: /notes/lc-data-parallel/zh/#bucket
+  - id: zero
+    wall: mem
+    problem: 训练状态放不下
+    method: ZeRO / FSDP
+    to: move
+    to_why: 每步要取回参数、归约梯度
+    goto: /notes/lc-data-parallel/zh/#zero1
+  - id: tp-sp
+    module:
+      title: 模型并行
+      sum: 一个副本跨多个 GPU：层内切分、层间分段，长序列再切分序列
+    wall: move
+    link: 跨节点
+    problem: 通信时间超过计算时间
+    method: TP、SP
+    to: move
+    to_why: TP 限于节点内，仍有 2048 个副本
+    goto: /notes/lc-model-parallel/zh/#tp
+  - id: pp
+    wall: move
+    link: 跨节点
+    problem: TP 之后副本仍然太多
+    method: PP，组成 3D 并行
+    to: calc
+    to_why: 流水线各段依次等待
+    goto: /notes/lc-model-parallel/zh/#pp
+  - id: pp-bubble
+    wall: calc
+    problem: 流水线中有 GPU 空闲
+    method: Interleaved、zero bubble
+    to: calc
+    to_why: 每个 token 仍要经过全部参数
+    goto: /notes/lc-model-parallel/zh/#interleaved
+  - id: moe
+    module:
+      title: 稀疏模型
+      sum: 模型结构：每个 token 只经过一部分 expert，expert 分到多个 GPU 上
+    wall: calc
+    problem: 运算量随参数量增长
+    method: MoE
+    to: mem
+    to_why: expert 增多，总参数变大
+    goto: /notes/lc-moe/zh/#moe
+  - id: ep
+    wall: mem
+    problem: 全部 expert 放不下
+    method: EP
+    to: move
+    to_why: token 要跨节点收发
+    goto: /notes/lc-moe/zh/#ep
+  - id: ep-comm
+    wall: move
+    link: 跨节点
+    problem: all-to-all 与计算一样慢
+    method: 限制节点数、FP8 dispatch、DualPipe
+    to: calc
+    to_why: 最忙的 GPU 决定每层时间
+    goto: /notes/lc-moe/zh/#a2a
+  - id: ep-balance
+    wall: calc
+    problem: 各 expert 的负载不均衡
+    method: 辅助损失、auxiliary-loss-free 均衡
+    to: null
+    goto: /notes/lc-moe/zh/#balance
+- title: 推理
+  id: inference
+  goal: 目标：降低每个请求的延迟，提高每个 GPU 的吞吐。
+  steps:
+  - id: kv-cache
+    module:
+      title: 单个实例
+      sum: 一个实例之内：KV cache、batch 与每步读取的字节
+    wall: calc
+    problem: 每步重算全部前文
+    method: KV cache
+    to: move
+    to_why: 每步只算 1 个 token，仍要读全部权重
+    goto: /notes/lc-inference/zh/#kv-cache
+  - id: batching
+    wall: move
+    link: HBM
+    problem: 读权重只服务少量请求
+    method: Continuous batching
+    to: mem
+    to_why: 同时运行的请求越多，KV cache 越多
+    goto: /notes/lc-inference/zh/#batching
+  - id: paged
+    wall: mem
+    problem: KV cache 预留过多
+    method: PagedAttention
+    to: move
+    to_why: batch 加大，每步读的 KV cache 变多
+    goto: /notes/lc-inference/zh/#paged
+  - id: per-step
+    wall: move
+    link: HBM
+    problem: 每步要读的字节多
+    method: 量化、speculative decoding
+    to: calc
+    to_why: decode 变快，长 prefill 没有变快
+    goto: /notes/lc-inference/zh/#per-step
+  - id: pd
+    module:
+      title: 推理集群
+      sum: 多个实例：分开 prefill 与 decode，传输、复用和存放 KV cache
+    wall: calc
+    problem: 长 prefill 占住算力
+    method: Chunked prefill、P/D 分离
+    to: move
+    to_why: KV cache 要从 prefill 组传到 decode 组
+    goto: /notes/lc-serving/zh/#pd
+  - id: kv-transfer
+    wall: move
+    link: 跨节点
+    problem: decode 等 KV 传完
+    method: 逐层传输、按带宽放置
+    to: calc
+    to_why: 等待缩短后，剩下的主要是 prefill
+    goto: /notes/lc-serving/zh/#kv-transfer
+  - id: prefix
+    wall: calc
+    problem: 相同前缀重复 prefill
+    method: Prefix caching
+    to: calc
+    to_why: 缓存只在算出它的实例里
+    goto: /notes/lc-serving/zh/#prefix
+  - id: routing
+    wall: calc
+    problem: 前缀分散在多个实例
+    method: Cache-aware 路由
+    to: mem
+    to_why: 要保留的前缀越来越多
+    goto: /notes/lc-serving/zh/#routing
+  - id: kv-reuse
+    wall: mem
+    problem: 前缀的 KV 放不下
+    method: 分层存储、KV cache 池
+    to: move
+    to_why: 取回要经过 PCIe 或跨节点网络
+    goto: /notes/lc-serving/zh/#tiers
+  - id: kv-fetch
+    wall: move
+    link: PCIe、跨节点
+    problem: 取回时间计入 TTFT
+    method: 逐层取回、压缩、按需重算
+    to: null
+    goto: /notes/lc-serving/zh/#kv-fetch
+- title: RL post-training
+  id: rl-post-training
+  goal: 目标：缩短一步的时间。一步包含 rollout、打分和更新。
+  steps:
+  - id: rl
+    module:
+      title: RL post-training
+      sum: 两个引擎之间：参数同步，生成与更新的重叠
+    wall: move
+    link: HBM
+    problem: 逐 token 生成回答慢
+    method: 推理引擎 + 训练引擎
+    to: move
+    to_why: 两个引擎之间要同步参数
+    goto: /notes/lc-rl/zh/#rl
+  - id: rl-sync
+    wall: move
+    link: 跨节点
+    problem: 每步同步全部参数
+    method: 点对点写入、只传变化
+    to: calc
+    to_why: 生成和更新仍然轮流进行
+    goto: /notes/lc-rl/zh/#rl-sync
+  - id: rl-async
+    wall: calc
+    problem: 两组 GPU 轮流空闲
+    method: 异步 rollout
+    to: null
+    goto: /notes/lc-rl/zh/#rl-async

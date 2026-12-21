@@ -1,0 +1,263 @@
+lead: |-
+  This chapter collects the hardware, the model and the terms used in the main-line figure of <a href="/notes/logic-chain/">Chapter 0</a> and in the 7 chapters that follow. In the <a href="/notes/logic-chain/#costs">three cards</a> of the main line, 80 GB, BF16 989 TFLOP/s, HBM 3.35 TB/s and NVLink 450 GB/s per direction are H100 SXM specifications[@1], and the inter-node 50 GB/s is the bandwidth with one 400 Gb/s NIC per GPU.
+segments:
+- title: 'Hardware: the GPU and the three walls'
+  id: hardware
+  steps:
+  - id: inside
+    method: 'Parts of a GPU: SMs, HBM and external interfaces'
+    why: |-
+      <p>Computation and data movement run on different circuits, each with its own limit: the compute units set the compute wall, HBM capacity sets the memory wall, and the HBM interface, NVLink, PCIe and the NIC set the bandwidth wall.</p>
+      <figure class="fig"><img src="/assets/notes/lc-background/gpu-walls.en.svg" alt="The LSU and TMA paths merge through L2 into the HBM interface; NVLink connects to other GPUs; PCIe leads to the host and to the NIC." loading="lazy"><figcaption>Data between the SMs and HBM passes through L2 into the same 3.35 TB/s interface[@1,2]. Specifications are those of H100 SXM; the network assumes one 400 Gb/s NIC per GPU.</figcaption></figure>
+      <table class="lc-table"><thead><tr><th>Component</th><th>H100 SXM</th></tr></thead><tbody>
+      <tr><td>SM[@2]</td><td>132, each with 4 Tensor Cores (dedicated to matmul) and 128 FP32 units</td></tr>
+      <tr><td>On-chip memory[@2]</td><td>Per SM, a 256 KB register file and 256 KB of SRAM (shared by L1 and shared memory); 50 MB of L2 shared by all SMs</td></tr>
+      <tr><td>HBM[@1,2]</td><td>5 DRAM stacks in the same package as the die, 80 GB in total</td></tr>
+      <tr><td>Data-movement circuits[@2]</td><td>LSU executes load and store instructions; TMA moves whole blocks of data asynchronously between HBM and shared memory</td></tr>
+      <tr><td>External interfaces[@1]</td><td>NVLink, PCIe Gen5 x16</td></tr>
+      </tbody></table>
+      <p>A kernel is a GPU program started by one launch. Its threads are divided into blocks; each block is assigned to one SM, and the threads of a block exchange data through shared memory[@11]. Threads are grouped into warps of 32, and the warp scheduler issues instructions at warp granularity.</p>
+  - id: memory
+    method: 'Memory wall: HBM capacity'
+    why: |-
+      <p>H100 SXM has 80 GB of HBM[@1]. When compute or bandwidth is the limit, the same work takes longer; when the data resident at the same time exceeds HBM capacity, memory allocation fails (out of memory). The training state of a 7B model takes 16 bytes per parameter[@39], 112 GB in total, which exceeds 80 GB. The closer a level of the memory hierarchy is to the compute units, the smaller its capacity and the lower its latency; the memory wall refers to the largest level, HBM. Data that does not fit in HBM can be placed in host memory and moved over PCIe when it is needed: a DGX B200 has 2 TB of host memory, and the HBM of its 8 GPUs totals 1440 GB[@9]. ZeRO-Offload places part of the training state and the parameter update on the CPU[@16]; see <a href="/notes/lc-data-parallel/">Data parallelism</a>.</p>
+    detail: |-
+      <table class="lc-table"><thead><tr><th>Level</th><th>Location</th><th>Capacity</th><th>Access latency (cycles)</th></tr></thead><tbody>
+      <tr><td>Registers</td><td>Per SM</td><td>256 KB</td><td>—</td></tr>
+      <tr><td>L1 / shared memory</td><td>Per SM</td><td>256 KB, of which shared memory up to 228 KB</td><td>shared memory about 29, L1 about 41</td></tr>
+      <tr><td>L2 cache</td><td>Shared by all SMs</td><td>50 MB</td><td>about 263</td></tr>
+      <tr><td>HBM</td><td>Off the die, in the same package</td><td>80 GB</td><td>about 479</td></tr>
+      </tbody></table>
+      <p class="lc-note">Capacities are H100 SXM specifications[@1,2]; latencies are values measured by Luo et al. on H800 PCIe[@15].</p>
+  - id: compute
+    method: 'Compute wall: Tensor Cores and numeric precision'
+    why: |-
+      <p>The dense BF16 Tensor Core peak of H100 SXM is 989 TFLOP/s[@1]. Peak equals the number of SMs × operations per SM per cycle × clock frequency. V100 has 80 SMs with 8 Tensor Cores each, each Tensor Core performs 64 FP16 multiply-adds per cycle, and the clock is 1.53 GHz[@3], so the peak is 80 × 8 × 64 × 2 FLOP × 1.53 GHz ≈ 125 TFLOP/s. The lower the input precision of a Tensor Core, the more multiply-adds it completes per cycle. In PyTorch, FP32 matmuls do not use TF32 by default, so they bypass the Tensor Cores and run on the FP32 units; mixed precision switches to BF16 Tensor Cores, whose peak is about 15 times that of the FP32 units and 2 times that of TF32 Tensor Cores; see <a href="/notes/lc-single-gpu/">One GPU</a>.</p>
+    detail: |-
+      <table class="lc-table"><thead><tr><th>Execution unit</th><th>Precision</th><th>H100 SXM peak</th></tr></thead><tbody>
+      <tr><td>FP32 units</td><td>FP32</td><td>67 TFLOP/s</td></tr>
+      <tr><td>Tensor Core</td><td>TF32</td><td>about 495 TFLOP/s</td></tr>
+      <tr><td>Tensor Core</td><td>BF16 / FP16</td><td>989 TFLOP/s</td></tr>
+      <tr><td>Tensor Core</td><td>FP8</td><td>1979 TFLOP/s</td></tr>
+      </tbody></table>
+      <p class="lc-note">NVIDIA's specification sheet gives the Tensor Core figures with structured sparsity[@1]; this table uses half of each, which is the dense peak.</p>
+  - id: links
+    method: 'Bandwidth wall: HBM, NVLink, PCIe and the inter-node network'
+    why: |-
+      <p>Data movement time equals bytes ÷ actual bandwidth, and the bandwidth drops by about an order of magnitude at each level: HBM is about 7 times NVLink, NVLink is 9 times the inter-node network, and HBM is about 67 times the network. On-chip shared memory is about 10 times HBM (about 19 TB/s on A100)[@14]; operator fusion and FlashAttention keep intermediate results at this level. In an H100 node, NVLink connects 8 GPUs; the Blackwell-generation NVL72 connects 72 GPUs in one NVLink domain[@10].</p>
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-background/node-links.en.svg" alt="GPUs in a node are connected by NVLink; each GPU's PCIe link leads to the host and to a NIC" loading="lazy"><figcaption>Within a node, GPUs exchange data over NVLink; data exchanged with host memory or with other nodes goes through the GPU's PCIe link.</figcaption></figure>
+      <table class="lc-table"><thead><tr><th>Link</th><th>Hardware</th><th>Peak bandwidth</th><th>Main-line data on this link</th></tr></thead><tbody>
+      <tr><td>HBM[@1,2]</td><td>5 HBM3 stacks attached to 10 on-die 512-bit memory controllers</td><td>3.35 TB/s</td><td>Weights, activations; KV cache read by <a href="#phases">decode</a></td></tr>
+      <tr><td>NVLink[@2]</td><td>18 links, 25 GB/s per direction each</td><td>450 GB/s</td><td>TP all-reduce</td></tr>
+      <tr><td>PCIe</td><td>Gen5 x16, connects to the CPU and host memory</td><td>64 GB/s</td><td>ZeRO-Offload; KV cache fetched from host memory</td></tr>
+      <tr><td>Inter-node network</td><td>Cluster configuration: one 400 Gb/s NIC per GPU, connected to the GPU over PCIe</td><td>50 GB/s</td><td>DP, PP, EP; KV cache in P/D disaggregation</td></tr>
+      </tbody></table>
+      <p class="lc-note">The HBM figure counts reads and writes together; the NVLink and PCIe figures are per direction, and the 900 GB/s and 128 GB/s in the specification sheets are the sum of both directions[@1,2]. The network figure is for the NIC of one GPU; the Llama 3 405B training cluster uses 400 Gb/s interconnects[@27].</p>
+  - id: roofline
+    method: Roofline and arithmetic intensity
+    why: |-
+      <p>A kernel performs $$W$$ FLOP and, counting each value as read or written once, reads and writes $$Q$$ bytes of memory; its arithmetic intensity is $$I = W/Q$$. The lower bound on its time is the larger of $$W/F$$ and $$Q/B$$ ($$F$$: peak compute, $$B$$: memory bandwidth). When $$I$$ is below $$F/B$$, the latter is larger and the kernel is called memory-bound (bandwidth wall); above it, compute-bound (compute wall). The ridge point $$F/B$$ of H100 (BF16) is 989 TFLOP/s ÷ 3.35 TB/s ≈ 295 FLOP/byte. The derivation and measurements are in <a href="/notes/roofline/">The Roofline Model</a>. The bandwidth wall and the compute wall of this book correspond to memory-bound and compute-bound in the roofline model; the bandwidth wall also covers the links between GPUs and between nodes.</p>
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-background/roofline.en.svg" alt="Ordered by arithmetic intensity, RMSNorm lies left of the ridge point and the linear layer (n = 4096) right of it" loading="lazy"><figcaption style="text-align: left">RMSNorm, left of the ridge point, is memory-bound, which corresponds to the bandwidth wall; the linear layer with n = 4096, on the right, is <span style="white-space: nowrap">compute-bound</span>, which corresponds to the compute wall.</figcaption></figure>
+      <table class="lc-table"><thead><tr><th>Operator (BF16)</th><th>Case</th><th>$$I$$ (FLOP/byte)</th><th>On H100</th></tr></thead><tbody>
+      <tr><td>Linear layer, $$M = N = K = n$$</td><td>Training, prefill</td><td>$$n/3$$; about 1365 at $$n = 4096$$</td><td>compute-bound</td></tr>
+      <tr><td>Linear layer, $$M = b$$ much smaller than $$K$$, $$N$$</td><td>Decode, $$b$$ requests</td><td>about $$b$$</td><td>memory-bound when $$b < 295$$</td></tr>
+      <tr><td>RMSNorm</td><td>Each element read once and written once, about 4 FLOP</td><td>about 1</td><td>memory-bound</td></tr>
+      <tr><td>Residual add</td><td>Two elements read, one written, 1 FLOP</td><td>about 0.17</td><td>memory-bound</td></tr>
+      </tbody></table>
+      <p class="lc-note">Linear layer $$Y = XA$$ ($$M \times K$$ times $$K \times N$$): computation $$W = 2MNK$$, bytes read and written $$Q = 2(MK + KN + MN)$$.</p>
+  - id: overlap
+    method: Overlapping computation and data movement
+    why: |-
+      <p>An operator's time approaches the <a href="#roofline">roofline</a> lower bound only when computation and data movement fully overlap. Overlap shortens the time; it does not reduce the bytes moved.</p>
+      <ul>
+      <li>On chip: up to 64 warps can be resident on each H100 SM[@2]. While one warp waits for data from HBM, the warp scheduler issues instructions from other ready warps (latency hiding)[@11].</li>
+      <li>Between host and GPU: transfers are executed by the copy engine[@19]. They overlap reliably with computation only when the host memory is pinned and the transfer is issued on a separate stream[@12].</li>
+      <li>Between GPUs: communication is executed by kernels on the GPU and occupies SMs while it runs[@18]. DeepSeek-V3 sets aside 20 of the 132 SMs of H800 SXM to run its custom cross-node all-to-all[@17].</li>
+      <li>Training frameworks: PyTorch DDP all-reduces the gradient buckets that are already computed while the backward pass continues (<a href="/notes/lc-data-parallel/#bucket">gradient bucketing</a>)[@20]; FSDP fetches the parameters of the next layer ahead of time (<a href="/notes/lc-data-parallel/#fsdp-impl">parameter prefetching</a>)[@21].</li>
+      </ul>
+      <p>Each kernel launch or communication call has a fixed overhead on the order of microseconds, independent of the amount of data processed[@22].</p>
+  - id: tiling-pipelining
+    method: 'Matrix multiplication: tiling and pipelining'
+    why: |-
+      <ul>
+      <li>Tiling: each H100 SM has at most 228 KB of shared memory[@2]. Each thread block computes only one tile of the output, and each value it loads is used multiple times within the tile[@13].</li>
+      <li>Pipelining: tile $$k+1$$ is loaded while tile $$k$$ is computed, so the memory read latency of about 479 clock cycles (measured on H800) overlaps with computation[@15].</li>
+      <li>cp.async on Ampere copies data from HBM straight into shared memory without passing through registers, and the issuing threads do not wait for it[@6]. TMA on Hopper moves a whole tile on a request from a single thread, with addresses generated in hardware[@2].</li>
+      <li>CUTLASS exposes tile size, number of pipeline stages, data type and layout as template parameters[@13].</li>
+      <li>cuBLAS FP16 matmul measured on H100 reaches 788 TFLOP/s, about 80% of peak (see <a href="/notes/roofline/">The Roofline Model</a>).</li>
+      </ul>
+  - id: generations
+    method: 'The three walls across generations: V100 to B200'
+    why: |-
+      <p>From V100 to B200, the 16-bit Tensor Core peak grew 18-fold, HBM bandwidth 8.9-fold, NVLink 6-fold and HBM capacity 5.6-fold. DGX B200 still has one 400 Gb/s NIC per GPU[@9], and NVLink is 18 times that. The ridge point (see the <a href="#roofline">roofline</a> section) rose from about 139 on V100 to about 295 FLOP/byte on H100, and growth in compute does not shorten the time of memory-bound operators. Decode with a small batch belongs to this class; see <a href="/notes/lc-inference/">One instance</a>. Quantization and speculative decoding trade more computation for fewer memory reads, using compute, which has grown faster.</p>
+    detail: |-
+      <table class="lc-table"><thead><tr><th>GPU</th><th>16-bit Tensor Core</th><th>HBM capacity</th><th>HBM bandwidth</th><th>NVLink</th><th>Ridge point</th></tr></thead><tbody>
+      <tr><td>V100 SXM2[@4]</td><td>125 TFLOP/s</td><td>32 GB</td><td>0.9 TB/s</td><td>150 GB/s</td><td>about 139</td></tr>
+      <tr><td>A100 SXM[@5]</td><td>312 TFLOP/s</td><td>80 GB</td><td>2.04 TB/s</td><td>300 GB/s</td><td>about 153</td></tr>
+      <tr><td>H100 SXM[@1]</td><td>989 TFLOP/s</td><td>80 GB</td><td>3.35 TB/s</td><td>450 GB/s</td><td>about 295</td></tr>
+      <tr><td>H200 SXM[@7]</td><td>989 TFLOP/s</td><td>141 GB</td><td>4.8 TB/s</td><td>450 GB/s</td><td>about 206</td></tr>
+      <tr><td>B200[@8,9]</td><td>2250 TFLOP/s</td><td>180 GB</td><td>8 TB/s</td><td>900 GB/s</td><td>about 281</td></tr>
+      </tbody></table>
+      <p class="lc-note">16-bit values are dense peaks, FP16 for V100 and BF16 for the others. The B200 row divides the 8-GPU totals of HGX B200 and DGX B200 by 8; the compute figure there, 36 PFLOP/s, is given with sparsity and is first divided by 2. NVLink is per direction[@10]. Ridge point in FLOP/byte.</p>
+- title: 'Model: the Transformer'
+  id: model
+  goal: |-
+    Almost all current LLMs use the Transformer[@23]: embedding, $$L$$ layers of attention and FFN, and an output layer. The parameter count $$\Phi$$ determines the training state of $$16\Phi$$ bytes, the computation per token, $$6\Phi$$, determines the total training computation $$6\Phi D$$ ($$D$$: total training tokens), and the $$n \times n$$ score matrix of attention and the K and V of each layer determine the size of the activations and of the KV cache.
+  steps:
+  - id: tokens
+    method: Embedding and output layer
+    why: |-
+      <p>A tokenizer (BPE or similar) splits text into tokens[@24]. The embedding is a $$V \times d$$ matrix ($$V$$: vocabulary size, $$d$$: model width), and each token takes one row of it. The output of the last layer is multiplied by the $$d \times V$$ output projection to give the logits at each position.</p>
+      <ul>
+      <li>The input embedding is a table lookup with no multiply-adds. Its $$Vd$$ parameters count toward $$\Phi$$: about 1.05B for Llama 3 70B (vocabulary 128K, $$d = 8192$$)[@27].</li>
+      <li>The smaller the model, the larger the share of the embedding: 21% of total parameters in Gemma 2B[@29], about 6.5% in Llama 3 8B.</li>
+      <li>Gemma 2B and 7B, and Qwen2 0.5B and 1.5B, share one matrix between the input embedding and the output projection[@28,29], which saves one copy of $$Vd$$.</li>
+      <li>The output projection costs $$2dV$$ FLOP per token in the forward pass. The logits hold (number of tokens) × $$V$$ values: about 4.2 GB in FP32 for one 8192-token sequence of Llama 3 8B.</li>
+      <li>When Llama 3 changed the vocabulary from 32K to 128K, the average number of characters per token on English samples rose from 3.17 to 3.94[@25,27], so the same text takes about 20% fewer tokens, while the parameters and computation of the output projection grow with $$V$$.</li>
+      </ul>
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-background/transformer-block.en.svg" alt="A token passes through the embedding, L layers and the output projection to give logits; each layer has an attention and an FFN sublayer" loading="lazy"><figcaption>Each of the two sublayers has one normalization before it and one residual connection. With standard MHA and an FFN inner width of 4d, the parameters are in the 4d² of attention and the 8d² of the FFN. The matmuls in green are limited by compute; the element-wise operations and the lookup in blue are limited by memory bandwidth.</figcaption></figure>
+  - id: attention
+    method: Attention and the causal mask
+    why: |-
+      <p>Attention lets each position read every earlier position directly, which puts $$n^2$$ terms into the computation and the activations ($$n$$: sequence length).</p>
+      <ul>
+      <li>Each head in each layer has an $$n \times n$$ score matrix $$S$$ and attention-weight matrix $$P$$; at $$n = 4096$$, $$S$$ for one head is 32 MiB (BF16). FlashAttention does not write them back to memory[@14]; see <a href="/notes/lc-single-gpu/#flashattention">One GPU</a>. CP splits the sequence across multiple GPUs; see <a href="/notes/lc-model-parallel/#cp">Model parallelism</a>.</li>
+      <li>The causal mask lets each position see only itself and the positions before it: the other scores are set to $$-\infty$$ and get weight 0 after softmax. In training, the whole sequence can therefore be computed at once.</li>
+      <li>RoPE rotates $$Q$$ and $$K$$ by position in every layer, so their dot product depends on position only through the position difference[@33]. It has no parameters, and its element-wise operations are negligible next to the matmuls.</li>
+      </ul>
+    detail: |-
+      <div class="lc-formula">\[ O = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d}} + M\right) V \]<p class="fnote">$$Q$$, $$K$$, $$V$$: $$n \times d$$ matrices, obtained by multiplying the input by the $$d \times d$$ matrices $$W_Q$$, $$W_K$$ and $$W_V$$; $$O$$ is then multiplied by $$W_O$$[@23]. $$S = QK^\top/\sqrt{d}$$; $$M$$: causal mask. With multiple heads, $$d$$ is replaced by the per-head dimension $$d/H$$.</p></div>
+  - id: heads
+    method: Multi-head attention and K, V
+    why: |-
+      <p>Standard MHA keeps the total width $$d$$ fixed: the outputs of $$W_Q$$, $$W_K$$ and $$W_V$$ are each split into $$H$$ parts of $$d/H$$ dimensions, each head runs attention independently, and the outputs are concatenated and multiplied by $$W_O$$[@23]. GPT-3 175B has 96 heads of 128 dimensions each[@30].</p>
+      <ul>
+      <li>The projections are still 4 $$d \times d$$ matrices, and $$QK^\top$$ and the multiplication by $$V$$ each total $$n^2 d$$ multiply-adds over the $$H$$ heads, so the parameter count and the matmul computation are the same as with a single head. The number of softmax elements is $$Hn^2$$ and grows with $$H$$.</li>
+      <li>K and V of one token in one layer total $$2d$$ values, and $$2Ld$$ over $$L$$ layers: this is the KV cache per token. For Llama 2 7B (32 layers, $$d = 4096$$, BF16) it is 512 KiB[@26].</li>
+      <li>MQA and GQA let several query heads share one set of K and V[@31], and MLA compresses K and V into a low-dimensional latent vector[@32]. All of them reduce the KV cache per token; see <a href="/notes/lc-inference/#kv-heads">One instance</a>.</li>
+      <li>Heads do not depend on one another, and TP splits attention by head; see <a href="/notes/lc-model-parallel/#tp">Model parallelism</a>.</li>
+      </ul>
+  - id: ffn
+    method: FFN
+    why: |-
+      <p>The $$d$$-dimensional vector of each token passes through two fully connected layers on its own, without looking at other positions: a multiplication by a $$d \times 4d$$ matrix, a nonlinear function, then a multiplication by a $$4d \times d$$ matrix[@23].</p>
+      <ul>
+      <li>With standard MHA, an FFN intermediate width of $$4d$$, and biases and normalization ignored, each layer has $$8d^2$$ FFN parameters and $$4d^2$$ attention projection parameters, so the FFN accounts for 2/3 of them. $$L$$ layers total $$12Ld^2$$, which gives 173.9B for GPT-3 175B ($$L = 96$$, $$d = 12288$$)[@30].</li>
+      <li>SwiGLU uses three matrices; with an intermediate width of $$8d/3$$, its parameter count and computation equal those of the two-matrix version[@34]. LLaMA uses it[@26].</li>
+      <li>MoE replaces the FFN with multiple experts of the same structure, and each token passes through only a few of them; see <a href="/notes/lc-moe/">Sparse models</a>.</li>
+      </ul>
+  - id: norm
+    method: Residuals and normalization
+    why: |-
+      <p>The output of each sublayer is $$x + f(\text{Norm}(x))$$ ($$f$$ is attention or the FFN): each of the two sublayers of a layer is preceded by a normalization (Pre-Norm)[@26].</p>
+      <ul>
+      <li>Residual connections have no parameters[@35]. All normalization parameters of GPT-3 total about 4.7 million, negligible next to 175B.</li>
+      <li>RMSNorm and the residual add are both memory-bound (see the table in the <a href="#roofline">roofline</a> section); operator fusion reduces their reads and writes; see <a href="/notes/lc-single-gpu/#fusion">One GPU</a>.</li>
+      <li>LayerNorm and RMSNorm compute their statistics within the $$d$$ dimensions of each token, not across tokens or sequences, so the computation is the same in training and in token-by-token generation[@36]. SP can therefore split them along the sequence[@38]; see <a href="/notes/lc-model-parallel/#sp">Model parallelism</a>.</li>
+      <li>RMSNorm drops the mean-subtraction step of LayerNorm, which saves one reduction[@37]. LLaMA uses it[@26].</li>
+      </ul>
+  - id: totals
+    method: Parameter count Φ, computation 6ΦD and activations
+    why: |-
+      <p>$$6\Phi D$$ is an approximation for dense models that excludes the attention score part and recomputation[@40]. For activations that do not fit, see <a href="/notes/lc-single-gpu/#checkpointing">One GPU</a>; for a training state that does not fit, see <a href="/notes/lc-data-parallel/">Data parallelism</a>.</p>
+    detail: |-
+      <table class="lc-table"><thead><tr><th>Quantity</th><th>Size</th><th>Notes</th></tr></thead><tbody>
+      <tr><td>Parameter count $$\Phi$$</td><td>$$12Ld^2 + Vd$$</td><td>$$Vd$$ counts twice when the input embedding and the output projection are not shared</td></tr>
+      <tr><td>Training computation per token</td><td>$$6\Phi$$ FLOP</td><td>One multiply-add per parameter in the forward pass ($$2\Phi$$); the backward pass computes the gradients with respect to the inputs and to the parameters (about $$4\Phi$$). An input embedding that is not shared is only a table lookup and adds no computation</td></tr>
+      <tr><td>Attention score part[@40]</td><td>About $$6nd$$ FLOP per token per layer</td><td>Counts only the positions valid under the causal mask. Its ratio to the parameter part is about $$n/(12d)$$: for Llama 3 405B ($$d = 16384$$)[@27], about 4% at $$n = 8192$$ and about 67% at 128K</td></tr>
+      <tr><td>Training state[@39]</td><td>$$16\Phi$$ bytes</td><td>BF16 parameters and gradients, 2 bytes each; the FP32 master copy of the parameters and Adam's two moment estimates, 4 bytes each; ZeRO calls these model states</td></tr>
+      <tr><td>Activations per layer[@38]</td><td>$$34bnd + 5Hbn^2$$ bytes</td><td>GPT architecture, BF16, no parallelism; $$b$$ is the number of sequences. $$5Hbn^2$$ is the softmax output, the dropout output and the dropout mask of each head, at 2, 2 and 1 bytes</td></tr>
+      </tbody></table>
+  - id: asymmetry
+    method: Asymmetry between training and generation
+    why: |-
+      <p>In training, matmuls are compute-bound; in token-by-token generation (<a href="#phases">decode</a>) with a small batch, they are memory-bound. The boundary between the two is in the <a href="#roofline">roofline</a> section.</p>
+      <p>Under the causal mask, the K and V of each earlier position in each layer are not affected by later tokens. Once they are stored, each step computes only the new token: this is the KV cache; see <a href="/notes/lc-inference/#kv-cache">One instance</a>. Without storing them, step $$t$$ recomputes every layer for all $$t$$ earlier tokens, and the parameter part of the computation for $$n$$ tokens grows from about $$2\Phi n$$ to about $$\Phi n^2$$.</p>
+    detail: |-
+      <table class="lc-table"><thead><tr><th></th><th>Training</th><th>Generation</th></tr></thead><tbody>
+      <tr><td>Input to one forward pass</td><td>The whole sequence, shifted by one position, serves as input and target (teacher forcing); all positions are computed at once</td><td>1 new token per request; token $$t + 1$$ can be computed only after token $$t$$ is generated</td></tr>
+      <tr><td>Matmul</td><td>Matrix times matrix</td><td>Matrix times vector per request; $$b$$ batched requests give a $$b$$-row matrix times a matrix</td></tr>
+      <tr><td>Arithmetic intensity</td><td>About 2300 for one 8192-token sequence through the FFN up-projection matrix of Llama 3 8B (4096 × 14336)[@27], with input, weights and output each read or written once</td><td>In BF16, about $$b$$ FLOP/byte when $$b$$ requests share one read of the weights</td></tr>
+      </tbody></table>
+      <p class="lc-note">Llama 2 7B reads 13.5 GB of weights per step, so each step takes at least about 4 ms on H100, and with a batch of 1, less than 1% of the compute is used.</p>
+- title: Inference and RL terms
+  id: terms
+  steps:
+  - id: phases
+    method: Prefill, decode and latency metrics
+    why: |-
+      <ul><li>Prefill feeds the whole input into the model at once and computes the first token; decode generates the following tokens one at a time.</li><li>TTFT is the time from the arrival of a request to the output of its first token, including queuing and prefill.</li><li>A latency requirement is called an SLO. DistServe defines goodput as the maximum request rate per GPU at which the fraction of requests that meet the SLO reaches the target[@41].</li></ul>
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-background/phases.en.svg" alt="A request queues, prefill processes the whole input at once, and decode generates tokens one by one; TTFT includes queuing and prefill" loading="lazy"><figcaption>Prefill processes the whole input at once and is limited by compute (green). Each decode step generates only 1 token but reads the weights and the KV cache once, so it is limited by memory bandwidth (blue).</figcaption></figure>
+  - id: rl-step
+    method: One step of RL post-training
+    why: |-
+      <ul>
+      <li>Rollout: generate responses for a batch of prompts; GRPO samples a group of responses per prompt[@45].</li>
+      <li>Scoring: a reward model (InstructGPT)[@42] or rules (DeepSeek-R1-Zero: checking the answer, running test cases)[@43].</li>
+      <li>Update: PPO and GRPO are on-policy: the samples come from the parameters at rollout time, and the clipped importance ratio tolerates the small drift over several gradient updates on the same batch[@44,45]. Samples from older parameters are called off-policy; when the parameters lag too far behind, training quality drops.</li>
+      </ul>
+  - id: placement
+    method: 'RL: colocated and disaggregated training and inference engines'
+    why: |-
+      <p>The inference engine generates responses; the training engine updates the parameters.</p>
+      <table class="lc-table"><thead><tr><th></th><th>Colocated</th><th>Disaggregated</th></tr></thead><tbody>
+      <tr><td>GPU[@46]</td><td>The two engines take turns on the same set of GPUs</td><td>Each engine uses its own set of GPUs and chooses its own GPU count and parallelism</td></tr>
+      <tr><td>Memory</td><td>While one engine runs, the other frees its GPU memory or offloads its parameters to CPU memory</td><td>Each GPU holds only one engine</td></tr>
+      <tr><td>Parameter sync</td><td>Resharded within the same set of GPUs</td><td>Transferred over the inter-node network</td></tr>
+      </tbody></table>
+      <p class="lc-note">The steps of <a href="/notes/lc-rl/">RL post-training</a> assume disaggregated placement unless noted.</p>
+tail: |-
+  ## References {#sources}
+
+  <ol class="lc-refs" markdown="0">
+  <li><span class="topic">H100 SXM peak compute, memory capacity and bandwidth, NVLink, PCIe</span>: NVIDIA, <a href="https://www.nvidia.com/en-us/data-center/h100/">H100 GPU product specifications</a></li>
+  <li><span class="topic">H100 SM count and SM composition, L2, registers, shared memory, HBM3 stacks, NVLink links, PCIe bandwidth in both directions, TMA, up to 64 warps per SM</span>: NVIDIA, <a href="https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/">NVIDIA Hopper Architecture In-Depth</a>, 2022</li>
+  <li><span class="topic">Tensor Core multiply-adds per cycle, V100 SM count and clock frequency</span>: NVIDIA, <a href="https://images.nvidia.com/content/volta-architecture/pdf/volta-architecture-whitepaper.pdf">NVIDIA Tesla V100 GPU Architecture</a> (white paper), 2017</li>
+  <li><span class="topic">V100 memory, bandwidth and NVLink</span>: NVIDIA, <a href="https://images.nvidia.com/content/technologies/volta/pdf/volta-v100-datasheet-update-us-1165301-r5.pdf">NVIDIA V100 Tensor Core GPU</a> (datasheet)</li>
+  <li><span class="topic">A100 specifications</span>: NVIDIA, <a href="https://www.nvidia.com/en-us/data-center/a100/">NVIDIA A100 product specifications</a></li>
+  <li><span class="topic">Ampere asynchronous copy instruction (cp.async)</span>: NVIDIA, <a href="https://developer.nvidia.com/blog/nvidia-ampere-architecture-in-depth/">NVIDIA Ampere Architecture In-Depth</a>, 2020</li>
+  <li><span class="topic">H200 specifications</span>: NVIDIA, <a href="https://www.nvidia.com/en-us/data-center/h200/">H200 GPU product specifications</a></li>
+  <li><span class="topic">B200 compute (36 PFLOP/s, sparse), HBM bandwidth and NVLink</span>: NVIDIA, <a href="https://www.nvidia.com/en-us/data-center/hgx/">NVIDIA HGX Platform</a></li>
+  <li><span class="topic">B200 memory, host memory and NICs</span>: NVIDIA, <a href="https://www.nvidia.com/en-us/data-center/dgx-b200/">DGX B200</a></li>
+  <li><span class="topic">NVLink bandwidth by generation and NVLink domain size</span>: NVIDIA, <a href="https://www.nvidia.com/en-us/data-center/nvlink/">NVLink and NVLink Switch</a></li>
+  <li><span class="topic">Blocks, warps, warp scheduling and latency hiding</span>: NVIDIA, CUDA Programming Guide: <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html">Programming Model</a>, <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/03-advanced/advanced-kernel-programming.html">Advanced Kernel Programming</a></li>
+  <li><span class="topic">Streams, asynchronous transfers and pinned memory</span>: NVIDIA, CUDA Programming Guide: <a href="https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/asynchronous-execution.html">Asynchronous Execution</a></li>
+  <li><span class="topic">CUTLASS</span>: NVIDIA, <a href="https://github.com/NVIDIA/cutlass">CUTLASS</a> and <a href="https://github.com/NVIDIA/cutlass/blob/main/media/docs/cpp/efficient_gemm.md">Efficient GEMM in CUDA</a></li>
+  <li><span class="topic">A100 shared memory bandwidth (about 19 TB/s); FlashAttention</span>: Dao et al., <a href="https://arxiv.org/abs/2205.14135">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</a>, NeurIPS 2022</li>
+  <li><span class="topic">Access latency of each memory level (H800 PCIe)</span>: Luo et al., <a href="https://arxiv.org/abs/2402.13499">Benchmarking and Dissecting the Nvidia Hopper GPU Architecture</a>, 2024</li>
+  <li><span class="topic">ZeRO-Offload</span>: Ren et al., <a href="https://arxiv.org/abs/2101.06840">ZeRO-Offload: Democratizing Billion-Scale Model Training</a>, USENIX ATC 2021</li>
+  <li><span class="topic">DeepSeek-V3 uses 20 SMs for cross-node all-to-all</span>: DeepSeek-AI, <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 Technical Report</a>, 2024</li>
+  <li><span class="topic">NCCL collectives run as kernels on the GPU</span>: NVIDIA, <a href="https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/overview.html">Overview of NCCL</a></li>
+  <li><span class="topic">Overlap of copy engines and kernel execution</span>: Mark Harris, <a href="https://developer.nvidia.com/blog/how-overlap-data-transfers-cuda-cc/">How to Overlap Data Transfers in CUDA C/C++</a> (NVIDIA blog), 2012</li>
+  <li><span class="topic">DDP gradient bucketing and overlap</span>: Li et al., <a href="https://arxiv.org/abs/2006.15704">PyTorch Distributed: Experiences on Accelerating Data Parallel Training</a>, VLDB 2020</li>
+  <li><span class="topic">FSDP parameter prefetching</span>: Zhao et al., <a href="https://arxiv.org/abs/2304.11277">PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel</a>, VLDB 2023</li>
+  <li><span class="topic">Fixed overhead of kernel launches</span>: Alan Gray, <a href="https://developer.nvidia.com/blog/cuda-graphs/">Getting Started with CUDA Graphs</a> (NVIDIA blog), 2019</li>
+  <li><span class="topic">Transformer architecture</span>: Vaswani et al., <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>, 2017</li>
+  <li><span class="topic">BPE</span>: Sennrich et al., <a href="https://arxiv.org/abs/1508.07909">Neural Machine Translation of Rare Words with Subword Units</a>, ACL 2016</li>
+  <li><span class="topic">Llama 2 vocabulary (32K)</span>: Touvron et al., <a href="https://arxiv.org/abs/2307.09288">Llama 2: Open Foundation and Fine-Tuned Chat Models</a>, 2023</li>
+  <li><span class="topic">LLaMA Pre-Norm, RMSNorm and SwiGLU; layer count and width of Llama 2 7B</span>: Touvron et al., <a href="https://arxiv.org/abs/2302.13971">LLaMA: Open and Efficient Foundation Language Models</a>, 2023</li>
+  <li><span class="topic">Llama 3 vocabulary and compression rate; layer count, width and FFN dimension at each size; 400 Gb/s interconnect of the Llama 3 405B training cluster</span>: Llama Team, <a href="https://arxiv.org/abs/2407.21783">The Llama 3 Herd of Models</a>, 2024</li>
+  <li><span class="topic">Qwen2 tied embeddings</span>: Qwen Team, <a href="https://arxiv.org/abs/2407.10671">Qwen2 Technical Report</a>, 2024</li>
+  <li><span class="topic">Gemma embedding parameter count and sharing</span>: Gemma Team, <a href="https://arxiv.org/abs/2403.08295">Gemma: Open Models Based on Gemini Research and Technology</a>, 2024</li>
+  <li><span class="topic">GPT-3 175B layer count, width and head count</span>: Brown et al., <a href="https://arxiv.org/abs/2005.14165">Language Models are Few-Shot Learners</a>, NeurIPS 2020</li>
+  <li><span class="topic">GQA (and MQA)</span>: Ainslie et al., <a href="https://arxiv.org/abs/2305.13245">GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</a>, EMNLP 2023</li>
+  <li><span class="topic">MLA</span>: DeepSeek-AI, <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model</a>, 2024</li>
+  <li><span class="topic">RoPE</span>: Su et al., <a href="https://arxiv.org/abs/2104.09864">RoFormer: Enhanced Transformer with Rotary Position Embedding</a>, 2021</li>
+  <li><span class="topic">SwiGLU and intermediate width</span>: Shazeer, <a href="https://arxiv.org/abs/2002.05202">GLU Variants Improve Transformer</a>, 2020</li>
+  <li><span class="topic">Residual connections</span>: He et al., <a href="https://arxiv.org/abs/1512.03385">Deep Residual Learning for Image Recognition</a>, 2015</li>
+  <li><span class="topic">LayerNorm performs the same computation at training and test time</span>: Ba et al., <a href="https://arxiv.org/abs/1607.06450">Layer Normalization</a>, 2016</li>
+  <li><span class="topic">RMSNorm</span>: Zhang and Sennrich, <a href="https://arxiv.org/abs/1910.07467">Root Mean Square Layer Normalization</a>, NeurIPS 2019</li>
+  <li><span class="topic">Per-layer activation count; LayerNorm and dropout are independent along the sequence dimension</span>: Korthikanti et al., <a href="https://arxiv.org/abs/2205.05198">Reducing Activation Recomputation in Large Transformer Models</a>, MLSys 2023</li>
+  <li><span class="topic">Breakdown of the 16 bytes of training state per parameter</span>: Rajbhandari et al., <a href="https://arxiv.org/abs/1910.02054">ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</a>, SC 2020</li>
+  <li><span class="topic">Computation of the attention score part and when it can be neglected</span>: Kaplan et al., <a href="https://arxiv.org/abs/2001.08361">Scaling Laws for Neural Language Models</a>, 2020</li>
+  <li><span class="topic">Definition of goodput</span>: Zhong et al., <a href="https://arxiv.org/abs/2401.09670">DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving</a>, OSDI 2024</li>
+  <li><span class="topic">Reward model and RLHF</span>: Ouyang et al., <a href="https://arxiv.org/abs/2203.02155">Training language models to follow instructions with human feedback</a>, 2022</li>
+  <li><span class="topic">Rule-based scoring (DeepSeek-R1-Zero)</span>: DeepSeek-AI, <a href="https://arxiv.org/abs/2501.12948">DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</a>, Nature 2025</li>
+  <li><span class="topic">PPO</span>: Schulman et al., <a href="https://arxiv.org/abs/1707.06347">Proximal Policy Optimization Algorithms</a>, 2017</li>
+  <li><span class="topic">GRPO</span>: Shao et al., <a href="https://arxiv.org/abs/2402.03300">DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</a>, 2024</li>
+  <li><span class="topic">Colocated and disaggregated engines</span>: Sheng et al., <a href="https://arxiv.org/abs/2409.19256">HybridFlow: A Flexible and Efficient RLHF Framework</a>, EuroSys 2025</li>
+  </ol>

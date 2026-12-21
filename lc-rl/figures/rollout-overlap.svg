@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" role="img" aria-labelledby="title desc">
+  <title id="title">同步和落后一步的异步 rollout 时间线</title>
+  <desc id="desc">异步执行时，训练组用上一批样本更新参数，生成组同时用更新前的参数生成下一批。</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .muted { fill: #625e58 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #948e85; stroke-dasharray: 4 3 }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="5" y="21" style="text-anchor:start" class="head">同步</text>
+  <text x="300" y="21">时间</text>
+  <path class="line" d="M324 16h30" marker-end="url(#tip)"/>
+  <text x="37" y="61">生成组</text>
+  <text x="37" y="102">训练组</text>
+  <rect class="calc" x="77" y="40" width="107" height="30" rx="3"/>
+  <text x="130.5" y="60.3">生成 21 秒</text>
+  <rect class="dash" x="184" y="40" width="168" height="30" rx="3"/>
+  <text x="268" y="61" class="muted">空闲</text>
+  <rect class="dash" x="77" y="81" width="107" height="30" rx="3"/>
+  <text x="130" y="102" class="muted">空闲</text>
+  <rect class="calc" x="184" y="81" width="168" height="30" rx="3"/>
+  <text x="268" y="101.3">更新 33 秒</text>
+  <text x="5" y="154" style="text-anchor:start" class="head">异步 · 落后一步</text>
+  <text x="37" y="194">生成组</text>
+  <text x="37" y="235">训练组</text>
+  <rect class="calc" x="77" y="173" width="107" height="30" rx="3"/>
+  <text x="130.5" y="193.3">生成下一批</text>
+  <rect class="calc" x="77" y="214" width="168" height="30" rx="3"/>
+  <text x="161" y="234.3">用上一批更新</text>
+  <path class="dash" d="M245 164v91" />
+  <text x="300" y="236">…</text>
+  <text x="300" y="195">…</text>
+  <rect class="dash" x="184" y="173" width="61" height="30" rx="3"/>
+  <text x="214.5" y="194" class="muted">空闲</text>
+  <text x="245" y="270" class="muted">同步参数</text>
+</svg>

@@ -1,0 +1,13 @@
+slug: lc-data-parallel
+book: logic-chain
+chapter: 3
+date: 2026-12-15
+zh:
+  title: "数据并行：DDP 与 ZeRO / FSDP"
+  summary: "单个 GPU 的算力到上限后，DDP 让多个副本处理不同的数据，梯度分桶让同步与反向重叠；每个 GPU 仍存完整的训练状态时，ZeRO 依次分片优化器状态、梯度和参数，FSDP 用预取让取回参数与计算重叠，副本数增大后跨节点通信超过计算。"
+en:
+  title: "Data Parallelism: DDP and ZeRO / FSDP"
+  summary: "Once single-GPU compute is at its limit, DDP has multiple replicas process different data, and gradient bucketing overlaps synchronization with the backward pass. With each GPU still holding the full training state, ZeRO shards optimizer states, gradients and parameters in turn, and FSDP uses prefetching to overlap parameter fetches with computation; as the number of replicas grows, inter-node communication exceeds computation."
+# post.zh.md is generated: edit chain.zh.yml, then run scripts/build-chain.py.
+wide: true
+wide_figures: []

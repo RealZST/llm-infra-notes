@@ -1,0 +1,14 @@
+slug: logic-chain
+date: 2026-10-08
+pinned: true
+zh:
+  title: "LLM Infra 逻辑链"
+  chapter_title: "总览：三堵墙与瓶颈转移"
+  summary: "LLM 训练和推理的系统优化围绕三类瓶颈展开：显存、算力和带宽。每项技术缓解当前瓶颈后，瓶颈随之转移。主线用一张图画出训练、推理和 RL post-training 中瓶颈转移的路径，分 7 个模块，每个模块一章。"
+en:
+  title: "The Logic Chain of LLM Infra"
+  chapter_title: "Overview: Three Walls and the Bottleneck Shift"
+  summary: "System optimization for LLM training and inference addresses three bottlenecks: memory, compute and bandwidth. When a technique relieves the current bottleneck, the bottleneck moves. One figure traces that path through training, inference and RL post-training, in 7 modules with one chapter each."
+# No figures. post.*.md is generated: edit chain.*.yml, then run scripts/build-chain.py.
+wide: true
+wide_figures: []

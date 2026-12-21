@@ -1,0 +1,13 @@
+slug: lc-model-parallel
+book: logic-chain
+chapter: 4
+date: 2026-12-15
+zh:
+  title: "模型并行：TP、PP 与多维并行"
+  summary: "数据并行的副本数到上限后，TP 切分层内的矩阵乘、SP 切分 TP 之外的激活；PP 按层分段跨节点，micro-batch、1F1B、interleaved 1F1B 和 zero bubble 处理它的空闲与激活；CP 沿序列切分 128K 的长序列；TP、CP、PP、DP 各有上限，相乘组成多维并行。"
+en:
+  title: "Model Parallelism: TP, PP and Multi-Dimensional Parallelism"
+  summary: "Once data parallelism reaches its limit on replicas, TP splits the matrix multiplications within a layer and SP splits the activations outside TP. PP splits the layers into stages across nodes, and micro-batches, 1F1B, interleaved 1F1B and zero bubble deal with its idle time and activations. CP splits 128K-token sequences along the sequence dimension. TP, CP, PP and DP each have a limit, and their product forms multi-dimensional parallelism."
+# post.zh.md is generated: edit chain.zh.yml, then run scripts/build-chain.py.
+wide: true
+wide_figures: []

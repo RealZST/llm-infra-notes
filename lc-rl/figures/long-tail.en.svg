@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 226" role="img" aria-labelledby="title desc">
+  <title id="title">In a batch of rollouts most responses finish early, the longest response sets the batch time, and GPUs are underused in the long tail</title>
+  <desc id="desc">To the right of the dashed line only a few requests are still generating, and most of the GPU compute is idle.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .small { font-size: 13px }
+    .muted { fill: #625e58 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #b9b4ab; stroke-dasharray: 4 3 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="#625e58" d="M0 0l8 4-8 4z"/></marker>
+    <marker id="btip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="oklch(0.45 0.11 250)" d="M0 0l8 4-8 4z"/></marker>
+  </defs>
+  <text x="5" y="18" class="head" style="text-anchor:start">One rollout batch</text>
+  <text x="355" y="18" style="text-anchor:end">Waits for the longest</text>
+  <rect class="move" x="60" y="30" width="46.4" height="16" rx="2"/>
+  <rect class="move" x="60" y="52" width="58.0" height="16" rx="2"/>
+  <rect class="move" x="60" y="74" width="69.6" height="16" rx="2"/>
+  <rect class="move" x="60" y="96" width="81.2" height="16" rx="2"/>
+  <rect class="move" x="60" y="118" width="98.60000000000001" height="16" rx="2"/>
+  <rect class="move" x="60" y="140" width="290.0" height="16" rx="2"/>
+  <text x="5" y="92" class="small" style="text-anchor:start">Resp.</text>
+  <path class="dash" d="M158.60000000000002 26V196"/>
+  <text x="5" y="186" class="small" style="text-anchor:start">GPU</text>
+  <rect class="calc" x="60" y="170" width="98.60000000000001" height="22" rx="3"/>
+  <rect class="dash" x="160.60000000000002" y="170" width="189.4" height="22" rx="3"/>
+  <text x="254.3" y="186" class="small muted">underused</text>
+  <text x="254.3" y="80" class="small muted">long tail</text>
+  <text x="5" y="216" class="small" style="text-anchor:start">Time</text>
+  <path class="line" d="M60 211H352" marker-end="url(#tip)"/>
+</svg>

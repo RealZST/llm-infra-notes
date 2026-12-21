@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 258" role="img" aria-labelledby="title desc">
+  <title id="title">Load-based dispatch sends the request to an instance without the cache, which prefills again; cache-aware routing sends it to the instance that holds the prefix</title>
+  <desc id="desc">The KV cache of prefix P is on instance A. On instance B, P is prefilled again; on instance A only the part that misses is computed.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .small { font-size: 13px }
+    .muted { fill: #625e58 }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #b9b4ab; stroke-dasharray: 4 3 }
+    .box { fill: none; stroke: #948e85 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .calc { fill: oklch(0.55 0.1 155 / 0.13); stroke: oklch(0.46 0.1 155) }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+    .move { fill: oklch(0.55 0.11 250 / 0.12); stroke: oklch(0.45 0.11 250) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+    .link { fill: none; stroke: oklch(0.45 0.11 250); stroke-width: 1.5 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="#625e58" d="M0 0l8 4-8 4z"/></marker>
+    <marker id="btip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path fill="oklch(0.45 0.11 250)" d="M0 0l8 4-8 4z"/></marker>
+  </defs>
+  <text x="5" y="18" class="head" style="text-anchor:start">Load-based dispatch</text>
+  <rect class="store" x="5" y="56" width="92" height="30" rx="3"/>
+  <text x="51" y="76">Request · P</text>
+  <rect class="box" x="150" y="30" width="205" height="38" rx="3"/>
+  <text x="160" y="54" class="small" style="text-anchor:start">Inst. A</text>
+  <rect class="box" x="150" y="76" width="205" height="38" rx="3"/>
+  <text x="160" y="100" class="small" style="text-anchor:start">Inst. B</text>
+  <rect class="mem" x="222" y="36" width="62" height="26" rx="3"/>
+  <text x="253" y="54" class="small">KV of P</text>
+  <rect class="calc" x="222" y="82" width="96" height="26" rx="3"/>
+  <text x="270" y="100" class="small">Prefill P again</text>
+  <path class="line" d="M97 71H124V95H148" marker-end="url(#tip)"/>
+  <path class="dash" d="M5 128H355"/>
+  <text x="5" y="152" class="head" style="text-anchor:start">Cache-aware routing</text>
+  <rect class="store" x="5" y="190" width="92" height="30" rx="3"/>
+  <text x="51" y="210">Request · P</text>
+  <rect class="box" x="150" y="164" width="205" height="38" rx="3"/>
+  <text x="160" y="188" class="small" style="text-anchor:start">Inst. A</text>
+  <rect class="box" x="150" y="210" width="205" height="38" rx="3"/>
+  <text x="160" y="234" class="small" style="text-anchor:start">Inst. B</text>
+  <rect class="mem" x="222" y="170" width="62" height="26" rx="3"/>
+  <text x="253" y="188" class="small">KV of P</text>
+  <rect class="calc" x="288" y="170" width="30" height="26" rx="3"/>
+  <text x="336" y="188" class="small muted">rest</text>
+  <path class="line" d="M97 205H124V183H148" marker-end="url(#tip)"/>
+</svg>

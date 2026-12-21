@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 318" role="img" aria-labelledby="title desc">
+  <title id="title">Resident parameter shards of ZeRO-3 and the full parameters fetched layer by layer</title>
+  <desc id="desc">The 1/N of ZeRO-3 is only the resident share: the full parameters of a layer are fetched once before the forward pass and once before the backward pass, and freed after the computation.</desc>
+  <style>
+    text { font: 15px system-ui, sans-serif; fill: #302d29; text-anchor: middle }
+    .head { font-weight: 600 }
+    .small { font-size: 14px }
+    .line { fill: none; stroke: #625e58; stroke-width: 1.25 }
+    .dash { fill: none; stroke: #948e85; stroke-dasharray: 4 3 }
+    .store { fill: #88837b18; stroke: #b9b4ab }
+    .mem { fill: color-mix(in oklch, #ffb000 16%, transparent); stroke: oklch(0.54 0.1 68) }
+    .blue { fill: oklch(0.45 0.11 250); font-weight: 600 }
+  </style>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path fill="#625e58" d="M0 0l8 4-8 4z"/>
+    </marker>
+  </defs>
+  <text x="170" y="22" class="head">Resident share per GPU</text>
+  <text x="121" y="57">Parameters</text>
+  <text x="202" y="57">Gradients</text>
+  <text x="300" y="57">Optimizer states</text>
+  <text x="42" y="89" class="head">DDP</text>
+  <rect class="store" x="85" y="68" width="72" height="30" rx="3"/>
+  <text x="121" y="88.3">Full</text>
+  <rect class="store" x="166" y="68" width="72" height="30" rx="3"/>
+  <text x="202" y="88.3">Full</text>
+  <rect class="store" x="247" y="68" width="106" height="30" rx="3"/>
+  <text x="300" y="88.3">Full</text>
+  <text x="42" y="128" class="head">ZeRO-1</text>
+  <rect class="store" x="85" y="107" width="72" height="30" rx="3"/>
+  <text x="121" y="127.3">Full</text>
+  <rect class="store" x="166" y="107" width="72" height="30" rx="3"/>
+  <text x="202" y="127.3">Full</text>
+  <rect class="mem" x="247" y="107" width="106" height="30" rx="3"/>
+  <text x="300" y="127.3">1/N</text>
+  <text x="42" y="167" class="head">ZeRO-2</text>
+  <rect class="store" x="85" y="146" width="72" height="30" rx="3"/>
+  <text x="121" y="166.3">Full</text>
+  <rect class="mem" x="166" y="146" width="72" height="30" rx="3"/>
+  <text x="202" y="166.3">1/N</text>
+  <rect class="mem" x="247" y="146" width="106" height="30" rx="3"/>
+  <text x="300" y="166.3">1/N</text>
+  <text x="42" y="206" class="head">ZeRO-3</text>
+  <rect class="mem" x="85" y="185" width="72" height="30" rx="3"/>
+  <text x="121" y="205.3">1/N</text>
+  <rect class="mem" x="166" y="185" width="72" height="30" rx="3"/>
+  <text x="202" y="205.3">1/N</text>
+  <rect class="mem" x="247" y="185" width="106" height="30" rx="3"/>
+  <text x="300" y="205.3">1/N</text>
+  <path class="dash" d="M121 215v30" />
+  <rect class="mem" x="93" y="245" width="56" height="30" rx="3"/>
+  <text x="121" y="265.3">1/N</text>
+  <path class="line" d="M149 260h85" marker-end="url(#tip)"/>
+  <text x="192" y="249" class="blue">all-gather</text>
+  <rect class="store" x="236" y="245" width="121" height="30" rx="3"/>
+  <text x="296.5" y="265.3">Full layer params</text>
+  <text x="180" y="306" class="small">Fetched before forward and before backward, then freed</text>
+</svg>

@@ -1,0 +1,13 @@
+slug: lc-rl
+book: logic-chain
+chapter: 8
+date: 2026-12-15
+zh:
+  title: "RL post-training：训练引擎与推理引擎"
+  summary: "RL post-training 的 rollout 和更新分给推理引擎和训练引擎之后，瓶颈依次出现在参数同步、两组 GPU 的轮流空闲、rollout 的长尾和多轮 rollout 的环境等待上；on-policy distillation 减少达到同样效果所需的步数。"
+en:
+  title: "RL Post-Training: Training Engine and Inference Engine"
+  summary: "Once rollout and update in RL post-training are assigned to an inference engine and a training engine, the bottleneck appears, one after another, in parameter sync, in the two GPU groups taking turns to idle, in the long tail of rollout and in waiting for environments during multi-turn rollout; on-policy distillation reduces the number of steps needed to reach the same result."
+# post.zh.md is generated: edit chain.zh.yml, then run scripts/build-chain.py.
+wide: true
+wide_figures: []

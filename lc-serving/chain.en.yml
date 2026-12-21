@@ -1,0 +1,207 @@
+lead: |-
+  <a href="/notes/lc-inference/">Chapter 6</a> makes decode faster, but not long prefills: when several requests share a GPU, a long prefill delays the next output of the in-flight requests. The prefill can be split into chunks and scheduled within the same instance, or prefill and decode can be assigned to different instances. This chapter is <a href="/notes/logic-chain/#m6">the Serving cluster module of the main line</a>. Its scope is what happens between instances: the transfer, reuse and storage of the KV cache, and the deployment of MoE models in decode.
+segments:
+- title: All models
+  id: chain
+  steps:
+  - id: pd
+    wall: calc
+    problem: Long prefills occupy compute
+    method: Chunked prefill, P/D disaggregation
+    why: |-
+      Prefill processes the whole input at once and is limited by compute; decode is limited by memory bandwidth. A 4096-token prompt on Llama 2 7B takes about 55 TFLOP, at least 56 ms at the peak compute of the H100[@1].
+    techs:
+    - name: Chunked prefill
+      how: |-
+        The prefill is split into small chunks. Each step schedules the decodes first, then uses the remaining token budget to process one chunk[@17]. The highest request rate that Sarathi-Serve sustains within the SLO is up to 2.6 times that of vLLM (Mistral 7B, 1 A100) and 3.7 times (Yi 34B, 2 A100s)[@17].
+      cost: longer TTFT, and each chunk rereads the KV cache of all earlier chunks
+    - name: P/D disaggregation
+      how: |-
+        Prefill and decode run on two groups of GPUs, and each group chooses its own parallelism, batch size and number of GPUs[@7]. With 90% of requests meeting the SLO, the per-GPU goodput of DistServe is up to 7.4 times that of the baselines[@7].
+      cost: one KV cache transfer per request
+    - name: P/D ratio
+      how: |-
+        GPUs are allocated by the input and output lengths and the processing rates of the two groups, which reduces the time one group queues while the other is idle. Mooncake tests two long-input datasets on 4 nodes: with 2 prefill and 2 decode instances, the load of the two groups is unbalanced, and TTFT is worse than with 3 prefill and 1 decode instance and with 4 vLLM instances[@11].
+    - name: Early rejection under overload
+      how: |-
+        In a disaggregated deployment, a request that the decode group rejects has already used prefill compute. Mooncake decides whether to accept a request before its prefill, predicting the load of the decode group at the time the prefill completes[@11]. With 8 prefill and 8 decode instances replaying 23,000 requests at 2x speed, the baseline policy rejects 4,183 requests, and early rejection based on prediction rejects 3,589[@11].
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-serving/prefill-schedule.en.svg" alt="Effect of an unchunked prefill, chunked scheduling and P/D disaggregation on in-flight requests" loading="lazy"><figcaption>Chunking lets in-flight requests decode in every step. P/D disaggregation keeps prefill from interrupting the decode group, at the cost of transferring the KV cache of each request across groups once.</figcaption></figure>
+    to: move
+    to_link: inter-node
+    to_why: KV cache is sent from prefill to decode GPUs
+    after: |-
+      With P/D disaggregation, the KV cache of each request is sent from the prefill group to the decode group, and KV cache that has not yet arrived delays the second token. A single 4096-token request on Llama 2 7B transfers 2.1 GB, about 43 ms over a 50 GB/s inter-node network[@4], the same order of magnitude as the 56 ms of prefill.
+  - id: kv-transfer
+    wall: move
+    link: inter-node
+    problem: Decode waits for the KV transfer
+    method: Layer-wise transfer, placement
+    why: |-
+      When the whole KV cache is sent after prefill completes, the entire transfer time is added before the second token. In the Splitwise test (code completion workload, no batching), the second-token latency increases by 64%[@6].
+    techs:
+    - name: Layer-wise transfer
+      how: |-
+        The K and V of layer $$i$$ are final once that layer has been computed. Each layer is sent asynchronously as soon as it is computed, overlapping with the computation of layer $$i+1$$[@6]. In the same Splitwise test, the increase is only 16.5%; short inputs (fewer than 512 tokens on H100) still use serialized transfer[@6].
+      cost: per-layer synchronization may interfere with prefill
+    - name: Bandwidth-aware placement
+      how: |-
+        DistServe places the corresponding layers of a prefill instance and a decode instance on the same node, so the KV cache is transferred over NVLink[@7]. Its test cluster has only 25 Gb/s between nodes, and for OPT 175B the transfer takes less than 0.1% of the total latency[@7].
+      cost: the parallelism of both is limited by the node size
+    detail: |-
+      <p class="lc-note">After prefill ends, the transfer of the last layer still comes before the second token. Whether the other layers can be overlapped with prefill depends on whether the link bandwidth exceeds the rate $$B^*$$ at which prefill produces KV cache (see <a href="#kv-fetch">step 6</a>): about 38 GB/s for Llama 2 7B, which leaves little margin on a 50 GB/s inter-node link; about 2.3 GB/s for Llama 3 70B, a margin of more than 20 times.</p>
+      <figure class="fig"><img src="/assets/notes/lc-serving/kv-transfer.en.svg" alt="Serialized transfer starts after prefill; layer-wise transfer overlaps the KV cache transfer of layer i with the computation of the next layer, and the last layer still has to wait." loading="lazy"><figcaption>Transfers to the right of the dashed line delay the second token.</figcaption></figure>
+    to: calc
+    to_why: Shorter wait; prefill is most of what remains
+    after: |-
+      Layer-wise transfer overlaps most of the transfer with prefill. With long inputs and short queues, the time from the arrival of a request to the second token is mostly prefill. Identical prefixes, such as system prompts and the history of a multi-turn conversation, are prefilled again in every request.
+  - id: prefix
+    wall: calc
+    problem: Same prefix prefilled repeatedly
+    method: Prefix caching
+    why: |-
+      The K and V of a position depend only on that token and the tokens before it, so recomputing an identical prefix gives identical results. Each turn of a multi-turn conversation takes all earlier turns as input; CachedAttention finds that 73% of ShareGPT conversations are multi-turn[@13].
+    techs:
+    - name: Prefix caching
+      how: |-
+        The KV cache of prefixes already computed stays in GPU memory, and a new request runs prefill only on the part that misses. RadixAttention in SGLang records the token sequences of requests and their KV cache in a radix tree[@8]; vLLM computes a hash for each block over the tokens in the block and all tokens before it[@9].
+    to: calc
+    to_why: The cache is only on the instance that computed it
+    after: |-
+      When the request volume exceeds the throughput of one instance, several instances are deployed. The KV cache of a prefix exists only on the instance that computed it, and a request sent to another instance must prefill again.
+  - id: routing
+    wall: calc
+    problem: Prefixes spread across instances
+    method: Cache-aware routing
+    why: |-
+      Load-based dispatch (round robin, shortest queue) ignores where caches are, so a prefix sent to $$k$$ instances is prefilled $$k$$ times. SGLang v0.4 runs 8 Llama 3.1 8B instances on 8 A100s; when dispatch ignores cache location, the hit rate is 20%[@10].
+    techs:
+    - name: Routing by approximate radix tree
+      how: |-
+        From the requests that pass through it, the SGLang v0.4 router infers an approximate radix tree for each instance and sends each request to an instance with a high hit rate, while also balancing load[@10]. In the same test, the hit rate rises to 75% and throughput is about 1.9 times as high[@10].
+      cost: longer queues at the instances that hold popular prefixes
+    - name: Routing by estimated TTFT
+      how: |-
+        For each instance, Mooncake estimates the TTFT of the request: the queueing time, plus the prefill time of the part that misses and the time to fetch KV cache from other nodes. It picks the instance with the smallest estimate, and rejects the request when all estimates exceed the SLO[@11].
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-serving/cache-routing.en.svg" alt="Load-based dispatch sends the request to an instance without the cache, which prefills again; cache-aware routing sends it to the instance that holds the prefix" loading="lazy"><figcaption>The KV cache of prefix P is on instance A. Sent to instance B by load, P is prefilled again (green). Sent to instance A, only the part that misses is computed, at the cost of instance A keeping the KV cache of P (amber).</figcaption></figure>
+    to: mem
+    to_why: More and more prefixes to keep
+    after: |-
+      Once routing raises the hit rate, the hit rate depends on how many prefixes the cache can hold. Prefix caching uses only spare GPU memory; when the batch grows, it evicts the least recently used (LRU) part first, starting from the end of a sequence[@9]. An evicted prefix must be prefilled again the next time.
+  - id: tiers
+    wall: mem
+    problem: Prefix KV does not fit
+    method: Tiered storage, KV cache pool
+    why: |-
+      The KV cache to be reused is far larger than the spare GPU memory. In an example from CachedAttention, LLaMA 65B prefilling on 4 A100s produces about 13.9 GB of KV cache per second; it fills the 190 GB of spare GPU memory in about 14 seconds and 512 GB of CPU memory in under 1 minute[@13].
+    techs:
+    - name: Tiered storage
+      how: |-
+        KV cache evicted from GPU memory is written to CPU memory and then to SSD, and fetched back on a hit[@13]. On multi-turn conversations, CachedAttention reduces TTFT by up to 87% and raises prefill throughput by up to 7.8 times[@13]; LMCache provides this layer for vLLM and SGLang[@14].
+      cost: fetches go over PCIe, and SSD is slower
+    - name: KV cache pool
+      how: |-
+        Mooncake combines the CPU memory and SSDs of all nodes into one pool, transfers over RDMA, and deduplicates identical prefixes by block hash. Any prefill instance can use the pool, so routing need not send a request to the instance that holds its cache[@12]. Compared with local caches only, the hit rate is up to 136% higher[@12].
+      cost: fetches go over the inter-node network
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-serving/kv-tiers.en.svg" alt="KV cache is evicted from GPU memory to CPU memory and SSD, and fetched back over PCIe or the inter-node network on a hit" loading="lazy"><figcaption>KV cache is evicted tier by tier to CPU memory and SSD. On a hit it is fetched along the blue arrows, and the links on that path set the time added to TTFT.</figcaption></figure>
+      <p class="lc-note">Mooncake estimates from Kimi traces: Llama 3 70B takes 320 KiB per token, so about 1 TB of CPU memory per node holds about 3 million tokens, and for most workloads the hit rate is below 50% of the theoretical maximum; approaching the maximum takes about 50 million tokens, which needs the CPU memory of at least 20 nodes[@12].</p><p class="lc-note">The online service of DeepSeek stores KV cache on disk; of the 608 billion input tokens in one day, 56.3% are cache hits[@16].</p>
+    to: move
+    to_why: Fetches go over PCIe or the inter-node network
+    after: |-
+      With tiered storage, the prefixes that can be reused are no longer limited by GPU memory capacity. On a hit, the KV cache is fetched from CPU memory, SSD or another node over PCIe or the inter-node network, and the fetch time adds directly to the first-token latency.
+  - id: kv-fetch
+    wall: move
+    link: PCIe, inter-node
+    problem: Fetch time adds to TTFT
+    method: Prefetch, compress, recompute
+    why: |-
+      The prefill of layer $$i$$ for the part that misses needs the K and V of layer $$i$$ of the hit prefix. For the same prefix, the fetch time is proportional to its length; the recompute time also has an attention term that grows with the square of the length. Counting only the linear layers and estimated at the peak compute of the H100, fetching is faster for Llama 2 7B when the link bandwidth exceeds about 38 GB/s; PCIe at 64 GB/s and the inter-node network at 50 GB/s leave a margin of less than 2 times[@1,4]. Llama 3 70B uses GQA[@4], and the break-even point is about 2.3 GB/s.
+    techs:
+    - name: Layer-wise prefetch
+      how: |-
+        While layer $$i$$ is computed, layer $$i+1$$ is fetched, so the fetch overlaps with the prefill of the part that misses (CachedAttention)[@13]. In Mooncake, the prefill execution time is about the larger of the fetch time and the prefill time[@11]; with a long prefix and a short missed part, TTFT is still set by the fetch.
+    - name: Compression
+      how: |-
+        CacheGen applies quantization and arithmetic coding to the KV cache and decodes it on the GPU, pipelining decoding with transfer[@15]. Compared with a quantization-only baseline of similar generation quality, the KV cache is 3.5 to 4.3 times smaller, and the baseline takes 3.2 to 3.7 times as long to fetch and process the context[@15].
+      cost: compute for encoding and decoding, and numerical error
+    - name: On-demand recomputation
+      how: |-
+        When the effective bandwidth is below $$B^*$$, the prefix is recomputed instead. CacheGen chooses the compression level per chunk; when the bandwidth is too low, it sends the text of a chunk instead, and the GPU recomputes it[@15].
+      cost: recomputation uses GPU compute
+    detail: |-
+      <div class="lc-formula">\[ t_\text{load} = \frac{p \cdot q_\text{KV}}{B_\text{link}} \qquad t_\text{recompute} \approx \frac{2\Phi \cdot p}{R} \qquad B^* = \frac{q_\text{KV} \cdot R}{2\Phi} \]<p class="fnote">$$p$$: length of the hit prefix (tokens); $$q_\text{KV}$$: bytes of KV cache per token; $$B_\text{link}$$: end-to-end effective bandwidth of the fetch, including SSD reads and link contention; $$2\Phi$$: prefill compute per token, excluding the attention terms that grow with the prefix; for MoE, $$\Phi$$ counts only the activated parameters; $$R$$: achieved compute.</p></div>
+      <table class="lc-table"><thead><tr><th>Model</th><th>$$q_\text{KV}$$</th><th>$$B^*$$ (per GPU)</th></tr></thead><tbody>
+      <tr><td>Llama 2 7B (MHA)[@2,3]</td><td>512 KiB</td><td>about 38 GB/s</td></tr>
+      <tr><td>Llama 3 70B (GQA)[@4]</td><td>320 KiB</td><td>about 2.3 GB/s</td></tr>
+      <tr><td>DeepSeek-V3 (MLA)[@5]</td><td>about 69 KiB</td><td>about 0.94 GB/s</td></tr>
+      </tbody></table>
+      <p class="lc-note">$$B^*$$ uses the H100 peak of 989 TFLOP/s[@1]. With attention included, recomputation is slower, so the $$B^*$$ in the table is an upper bound: for a 32K-token prefix, recomputing Llama 3 70B takes about 30% longer, and for a 128K-token prefix, DeepSeek-V3 takes about 5 times the estimate in the table. With tensor parallelism, each GPU stores $$1/t$$ of the KV cache and does $$1/t$$ of the compute, so when the KV cache is not stored more than once, the comparison can be made per GPU. Measured by CachedAttention (LLaMA 65B, 4 A100s, PCIe Gen4): fetching the 5 GB of KV cache of 2K tokens takes about 192 ms, and prefilling them again takes about 360 ms[@13].</p>
+- title: Deployment of MoE models
+  id: moe-decode
+  goal: 'Assumption: after <a href="#pd">P/D disaggregation</a>, the decode group chooses its parallelism on its own. Goal: compute more tokens for each read of the expert weights.'
+  steps:
+  - id: ep-deploy
+    wall: move
+    link: HBM
+    problem: Few tokens per expert
+    method: Large-scale EP
+    why: |-
+      Each decode step reads the expert weights once. With BF16 weights, each expert must receive about 295 tokens per step to use the full compute of the H100[@1]. DeepSeek-V3 selects 8 of 256 routed experts for each token[@5], so with a uniform distribution the whole EP group needs about 9400 tokens per step; the report states that the batch per expert in decode usually does not exceed 256[@5].
+    techs:
+    - name: Large-scale EP
+      how: |-
+        The experts are spread over the $$m$$ GPUs of the EP group. Tokens are sent by all-to-all to the GPUs that hold their selected experts, so the tokens of all $$m$$ GPUs share one set of expert weights.
+      cost: 2 all-to-alls per layer, and the busiest GPU sets the time of each layer
+    detail: |-
+      <p class="lc-note">DeepSeek-V3 decodes with an EP group of 320 GPUs, 64 of which hold redundant experts and shared experts[@5]. The redundant experts replicate high-load experts according to online statistics and are adjusted periodically.</p>
+    to: mem
+    to_why: No room for the KV cache of new requests
+    after: |-
+      With a fixed EP size and routing distribution, raising the average number of tokens each expert receives requires the group to process more requests at the same time. Attention and experts are on the same GPUs; when the remaining memory of each attention instance cannot hold the KV cache of additional requests, the bottleneck moves to memory.
+  - id: afd
+    wall: mem
+    problem: KV cache limits concurrency
+    method: DP attention, AFD
+    why: |-
+      The more concurrent requests, the larger the KV cache resident in GPU memory. When attention is split by head with TP, MLA has only 1 group of K and V, so each of the 8 GPUs in 8-way TP stores an identical copy of the KV cache[@10].
+    techs:
+    - name: DP attention
+      how: |-
+        Each replica stores only the KV cache of its own requests, which removes the duplication within the TP group[@10].
+      cost: each replica holds its own copy of the attention parameters
+    - name: AFD
+      how: |-
+        In attention, each request reads its own KV cache, so a larger batch does not amortize the reads; experts approach compute-bound at large batch sizes. With the two split into separate pools, the expert GPUs store no KV cache and can gather the tokens of several attention instances[@18]; the number of requests that can be served at the same time is still limited by the KV cache capacity of the attention pool.
+      to: move
+      to_link: inter-node
+      to_why: When the two pools are deployed across nodes and the round-trip transfers cannot be overlapped with the computation of other micro-batches, the experts or attention wait for the network
+    - name: Ping-pong pipeline
+      how: |-
+        MegaScale-Infer splits a batch into several micro-batches that alternate between the two pools: while one pool computes, the other processes another micro-batch, so communication between the pools is overlapped with computation[@18]. On a homogeneous cluster, its per-GPU decode throughput is up to 1.90 times that of TensorRT-LLM; with H20 for attention and L40S for experts, its decode throughput per unit cost is up to 1.86 times that of TensorRT-LLM on H20[@18].
+    detail: |-
+      <figure class="fig"><img src="/assets/notes/lc-serving/afd.en.svg" alt="The attention pool keeps the KV cache of each request; the expert pool gathers tokens from different instances" loading="lazy"><figcaption>Tokens from two instances go to the expert pool. The orange KV cache stays in the attention pool and still limits the number of concurrent requests.</figcaption></figure>
+tail: |-
+  ## References {#sources}
+
+  <ol class="lc-refs" markdown="0">
+  <li><span class="topic">Peak compute of the H100; HBM, NVLink and PCIe Gen5 bandwidth</span>: NVIDIA, <a href="https://www.nvidia.com/en-us/data-center/h100/">H100 Tensor Core GPU product specifications (SXM)</a></li>
+  <li><span class="topic">Structure of Llama 2 7B (32 layers, width 4096, 32 heads)</span>: Touvron et al., <a href="https://arxiv.org/abs/2302.13971">LLaMA: Open and Efficient Foundation Language Models</a>, 2023</li>
+  <li><span class="topic">Llama 2 7B does not use GQA</span>: Touvron et al., <a href="https://arxiv.org/abs/2307.09288">Llama 2: Open Foundation and Fine-Tuned Chat Models</a>, 2023</li>
+  <li><span class="topic">Number of layers, width and number of KV heads of Llama 3 70B; 400 Gb/s inter-node interconnect per GPU</span>: Llama Team, <a href="https://arxiv.org/abs/2407.21783">The Llama 3 Herd of Models</a>, 2024</li>
+  <li><span class="topic">MLA dimensions, number of layers and parameters per token of DeepSeek-V3; batch per expert in decode, decode deployment, redundant experts</span>: DeepSeek-AI, <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 Technical Report</a>, 2024</li>
+  <li><span class="topic">Layer-wise transfer and second-token latency</span>: Patel et al., <a href="https://arxiv.org/abs/2311.18677">Splitwise: Efficient Generative LLM Inference Using Phase Splitting</a>, ISCA 2024</li>
+  <li><span class="topic">P/D disaggregation and goodput, bandwidth-aware placement, inter-node bandwidth of the test cluster and transfer latency</span>: Zhong et al., <a href="https://arxiv.org/abs/2401.09670">DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving</a>, OSDI 2024</li>
+  <li><span class="topic">Prefix caching (RadixAttention)</span>: Zheng et al., <a href="https://arxiv.org/abs/2312.07104">SGLang: Efficient Execution of Structured Language Model Programs</a>, NeurIPS 2024</li>
+  <li><span class="topic">Prefix caching with per-block hashes, and eviction order</span>: vLLM, <a href="https://docs.vllm.ai/en/latest/design/prefix_caching.html">Automatic Prefix Caching</a></li>
+  <li><span class="topic">Cache-aware router (approximate radix tree), test configuration and numbers; MLA is equivalent to 1 group of K and V, so TP duplicates the KV cache; DP attention</span>: The SGLang Team, <a href="https://lmsys.org/blog/2024-12-04-sglang-v0-4/">SGLang v0.4: Zero-Overhead Batch Scheduler, Cache-Aware Load Balancer, Faster Structured Outputs (LMSYS blog)</a>, 2024</li>
+  <li><span class="topic">Routing by estimated TTFT, comparison of 3P+1D and 2P+2D, early rejection and prediction-based early rejection, rejections in the overload experiment, overlap of fetch and compute in layer-wise prefill</span>: Qin et al., <a href="https://arxiv.org/abs/2407.00079">Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving</a>, 2024 (arXiv technical report)</li>
+  <li><span class="topic">Capacity and hit rate of local and global caches, KV cache pool</span>: Qin et al., <a href="https://www.usenix.org/conference/fast25/presentation/qin">Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot</a>, FAST 2025</li>
+  <li><span class="topic">Statistics of multi-turn conversations, rate of KV cache production, measured fetch and recompute times, tiered storage and layer-wise prefetch</span>: Gao et al., <a href="https://arxiv.org/abs/2403.19708">Cost-Efficient Large Language Model Serving for Multi-turn Conversations with CachedAttention</a>, USENIX ATC 2024</li>
+  <li><span class="topic">LMCache (KV cache layer for vLLM and SGLang)</span>: Liu et al., <a href="https://arxiv.org/abs/2510.09665">LMCache: An Efficient KV Cache Layer for Enterprise-Scale LLM Inference</a>, 2025</li>
+  <li><span class="topic">Compressed transfer of the KV cache</span>: Liu et al., <a href="https://arxiv.org/abs/2310.07240">CacheGen: KV Cache Compression and Streaming for Fast Large Language Model Serving</a>, SIGCOMM 2024</li>
+  <li><span class="topic">On-disk KV cache hit rate and daily input tokens of the DeepSeek online service</span>: DeepSeek-AI, <a href="https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md">Day 6: One More Thing, DeepSeek-V3/R1 Inference System Overview</a>, 2025</li>
+  <li><span class="topic">Chunked prefill and stall-free scheduling</span>: Agrawal et al., <a href="https://arxiv.org/abs/2403.02310">Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve</a>, OSDI 2024</li>
+  <li><span class="topic">AFD, ping-pong pipeline, heterogeneous deployment</span>: Zhu et al., <a href="https://arxiv.org/abs/2504.02263">MegaScale-Infer: Serving Mixture-of-Experts at Scale with Disaggregated Expert Parallelism</a>, 2025</li>
+  </ol>

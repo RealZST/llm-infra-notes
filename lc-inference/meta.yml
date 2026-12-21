@@ -1,0 +1,13 @@
+slug: lc-inference
+book: logic-chain
+chapter: 6
+date: 2026-12-15
+zh:
+  title: "单个实例：KV cache 与 batch"
+  summary: "一个实例之内，KV cache 省去每步重算前文之后，decode 的瓶颈依次落在读权重的显存带宽、KV cache 的显存容量和每步读的字节上，对应 continuous batching、PagedAttention 与 GQA / MLA、量化与 speculative decoding；decode 变快后，长 prefill 占住算力。"
+en:
+  title: "One Instance: KV Cache and Batching"
+  summary: "Within one instance, once the KV cache removes the per-step recomputation of the context, the decode bottleneck falls in turn on the memory bandwidth for reading weights, the memory capacity for the KV cache and the bytes read per step, addressed by continuous batching, by PagedAttention and GQA / MLA, and by quantization and speculative decoding. Once decode is faster, long prefills occupy the compute."
+# post.*.md is generated: edit chain.*.yml, then run scripts/build-chain.py.
+wide: true
+wide_figures: []
