@@ -1,6 +1,6 @@
 # llm-infra-notes
 
-Sources, experiments and data behind the notes on [realzst.github.io/notes](https://realzst.github.io/notes/). A note built on measurements has a folder with its benchmarks, the raw and processed measurements, the scripts that turn them into the note's numbers and figures, and the figures themselves, so every result can be checked against the data or re-run on other hardware.
+Experiments, data and figures behind the notes on [realzst.github.io/notes](https://realzst.github.io/notes/). A note built on measurements has a folder with its benchmarks, the raw and processed measurements, the scripts that turn them into the note's numbers and figures, and the figures themselves, so every result can be checked against the data or re-run on other hardware.
 
 | Note | Folder |
 |---|---|
@@ -19,13 +19,7 @@ Sources, experiments and data behind the notes on [realzst.github.io/notes](http
   README.md    what each file is and how to reproduce it
 ```
 
-The logic chain and the agent survey quote published sources instead of measurements. Their folders hold the note's source and figures under the names the notes have on the site:
-
-```
-<note>/
-  chain.<lang>.yml, post.<lang>.md, meta.yml    source, published body, title and summary
-  figures/                                      the note's figures
-```
+The logic chain and the agent survey quote published sources instead of measurements. Their folders show the result: `agent-risks/` holds the slides, and `logic-chain/` with the eight `lc-*/` folders holds the figures of each chapter, with the text on the site.
 
 Measurements were taken on shared cluster GPUs and one local workstation. Host names, GPU UUIDs, job identifiers, paths and absolute timestamps were removed; GPU model, memory, SM count, L2 size and power limit are kept.
 

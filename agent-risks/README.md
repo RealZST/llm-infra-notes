@@ -43,11 +43,4 @@ The note [Agent Risks and Guards: A Survey of Single Agents and Agent Teams](htt
 
 ![Slide 14: Thank you](figures/slide-14.webp)
 
-## Files
-
-| Path | Content |
-|---|---|
-| `figures/slide-01.webp` … `slide-14.webp` | The 14 slides as images |
-| `post.en.md` | The note's body as published on the site |
-
 The sources of the numbers are cited on the slides.
