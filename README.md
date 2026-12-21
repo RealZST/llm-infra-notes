@@ -4,9 +4,9 @@ Experiments, data and figures behind the notes on [realzst.github.io/notes](http
 
 | Note | Folder |
 |---|---|
-| The Roofline Model, Starting from Measured Data ([English](https://realzst.github.io/notes/roofline/) · [中文](https://realzst.github.io/notes/roofline/zh/)) | [roofline/](roofline/) |
-| The Logic Chain of LLM Infra, chapters 0 to 8 ([English](https://realzst.github.io/notes/logic-chain/) · [中文](https://realzst.github.io/notes/logic-chain/zh/)) | [logic-chain/](logic-chain/) |
-| Agent Risks and Guards: A Survey of Single Agents and Agent Teams ([English](https://realzst.github.io/notes/agent-risks/) · [中文](https://realzst.github.io/notes/agent-risks/zh/)) | [agent-risks/](agent-risks/) |
+| The Roofline Model, Starting from Measured Data | [roofline/](roofline/) |
+| The Logic Chain of LLM Infra, chapters 0 to 8 | [logic-chain/](logic-chain/) |
+| Agent Risks and Guards: A Survey of Single Agents and Agent Teams | [agent-risks/](agent-risks/) |
 
 ## Layout
 
